@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Malla FIC Comunicación</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: una columna de trabajo — resumen arriba, "lo próximo" como checklist, la malla por semestre como fichas, barra de plan fija abajo. */
+:root{
+  --bg:#f2f4f3; --surface:#ffffff; --sunk:#e9edeb; --line:#d9dfdc;
+  --ink:#14201b; --muted:#5a6863; --faint:#8a9792;
+  --accent:#1c4f8a; --accent-soft:#e3ecf7;
+  --ok:#1d7f52; --ok-soft:#dff1e7; --warn:#a86500; --warn-soft:#fbeed6;
+  --bad:#b8392a; --bad-soft:#f9e2de; --plan:#6d35c0; --plan-soft:#ece3fa;
+  --f-display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:14px; --r-sm:9px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1513; --surface:#161e1b; --sunk:#1d2724; --line:#29342f;
+    --ink:#e5ece8; --muted:#9aa8a2; --faint:#6f7d77;
+    --accent:#86b4ee; --accent-soft:#1c2a3c;
+    --ok:#5ccf93; --ok-soft:#15301f; --warn:#f0b24d; --warn-soft:#33270f;
+    --bad:#ff8f7a; --bad-soft:#3a1d18; --plan:#bc98ff; --plan-soft:#2a2140;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --surface:#161e1b; --sunk:#1d2724; --line:#29342f;
+  --ink:#e5ece8; --muted:#9aa8a2; --faint:#6f7d77;
+  --accent:#86b4ee; --accent-soft:#1c2a3c;
+  --ok:#5ccf93; --ok-soft:#15301f; --warn:#f0b24d; --warn-soft:#33270f;
+  --bad:#ff8f7a; --bad-soft:#3a1d18; --plan:#bc98ff; --plan-soft:#2a2140;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 120px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{font-family:var(--f-display);letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:22px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+button,label.btn{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Top bar */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand h1{font-size:26px;line-height:1.1}
+.brand .sub{color:var(--muted);font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:10px;padding:8px 12px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.primary:hover{filter:brightness(1.08);color:var(--surface)}
+.btn.ghost{background:none}
+.btn svg{width:16px;height:16px}
+
+/* Banner de carga / ejemplo */
+.loader{margin-top:18px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;
+  border:1.5px dashed var(--line);border-radius:var(--r);padding:16px 18px;background:var(--surface)}
+.loader.demo{border-color:var(--accent);background:var(--accent-soft)}
+.loader p{margin:2px 0 0;color:var(--muted);font-size:14px;max-width:68ch}
+.loader b{color:var(--ink)}
+.loader .how{font-size:13px;color:var(--muted);margin-top:6px}
+.msg{margin-top:10px;font-size:14px}
+.msg.err{color:var(--bad)}
+@media (max-width:640px){.loader{grid-template-columns:1fr}}
+body.dragging .loader{border-color:var(--accent);background:var(--accent-soft)}
+
+/* Resumen: una barra de 360 créditos dividida por ciclo + medidores de módulo */
+.summary{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 28px}
+.big{display:flex;align-items:baseline;gap:8px;margin:6px 0 0}
+.big span{font-family:var(--f-display);font-size:56px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.big small{color:var(--muted);font-size:18px}
+.hero p{margin:0;font-size:14px;color:var(--muted);max-width:56ch}
+.hero p b{color:var(--ink)}
+.ribbon{display:grid;gap:8px;margin-top:18px}
+.tramo{min-width:0}
+.tramo .bar{height:14px;border-radius:5px}
+.tramo .lab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin-top:7px;font-size:14px}
+.tramo .lab b{font-weight:600}
+.tramo .st{font-size:13px;margin-top:1px}
+.st{color:var(--muted)} .st .need{color:var(--ink);font-weight:600} .st .bad{color:var(--bad);font-weight:600} .st .ok{color:var(--ok);font-weight:600}
+.mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.mod{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.mod:hover{border-color:var(--accent)}
+.mod .cnt{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.mod .cnt span:last-child{color:var(--accent);font-weight:500}
+.mod .k{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.mod .k b{font-family:var(--f-display);font-size:18px}
+.mod .k span{font-family:var(--f-mono);font-size:13px}
+.mod .nm{font-size:12px;color:var(--muted);line-height:1.3;min-height:2.6em}
+.mod .st{font-size:13px}
+.foot{font-size:12px;color:var(--faint)}
+@media (max-width:860px){.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.ribbon{grid-template-columns:1fr!important}.mods{grid-template-columns:repeat(2,minmax(0,1fr))}.mods .mod:last-child:nth-child(odd){grid-column:1/-1}.big span{font-size:48px}}
+.bar{position:relative;height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar.thin{height:6px}
+.bar i{position:absolute;top:0;bottom:0}
+.bar .a{background:var(--ok)} .bar .p{background:var(--warn)} .bar .q{background:var(--plan)}
+.bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* Lo próximo */
+section.block{margin-top:34px}
+.block-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.block-head p{margin:0;color:var(--muted);font-size:14px}
+.next{display:flex;flex-direction:column;gap:8px}
+.next details{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.next summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 16px}
+.next summary::-webkit-details-marker{display:none}
+.next summary .t{font-weight:600}
+.next summary .s{color:var(--muted);font-size:14px}
+.next summary .chev{color:var(--faint);transition:transform .15s}
+.next details[open] .chev{transform:rotate(90deg)}
+.next .body{padding:0 16px 14px 16px;border-top:1px solid var(--line)}
+.next ul{list-style:none;margin:0;padding:0}
+.next li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.next li:last-child{border-bottom:0}
+.next li .m{color:var(--muted);font-size:13px}
+.next .hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.dot.todo{background:var(--warn)} .dot.bad{background:var(--bad)} .dot.ok{background:var(--ok)} .dot.info{background:var(--faint)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)} .p-idle{background:var(--sunk);color:var(--muted)}
+.p-acc{background:var(--accent-soft);color:var(--accent)} .p-done{background:var(--sunk);color:var(--muted)} .p-plan{background:var(--plan-soft);color:var(--plan)}
+.linkish{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit;text-align:left}
+.linkish:hover{text-decoration:underline}
+
+/* Malla */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--muted);font-size:13px;padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+input[type=search]{font:inherit;font-size:14px;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);flex:1 1 200px;min-width:0}
+.keys{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:12px}
+.keys span{display:inline-flex;align-items:center;gap:6px}
+.keys i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.ciclo-h{display:flex;align-items:baseline;gap:10px;margin:22px 0 8px;flex-wrap:wrap}
+.ciclo-h h3{font-size:17px}
+.ciclo-h span{color:var(--muted);font-size:13px}
+details.fold{margin-top:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 16px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h3{font-size:17px}
+details.fold>summary .done{color:var(--ok);font-weight:600;font-size:14px}
+details.fold>summary .more{margin-left:auto;color:var(--accent);font-size:13px}
+details.fold[open]>summary .more::after{content:" ▴"} details.fold>summary .more::after{content:" ▾"}
+details.fold .inner{padding:0 16px 6px}
+.sem{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.sem .lbl{font-family:var(--f-display);font-weight:700;font-size:20px;color:var(--faint);line-height:1.2}
+.sem .lbl small{display:block;font-family:var(--f-body);font-weight:500;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.rows{display:flex;flex-direction:column;gap:5px;min-width:0}
+.kind{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer;text-align:left;line-height:1.3}
+.chip .ic{font-size:12px;font-weight:700;width:12px;text-align:center;flex:none}
+.chip .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:28ch}
+.chip .cr{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.chip .o{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.03em}
+.chip:hover{border-color:var(--accent)}
+.chip.s-aprobada{background:transparent;border-color:var(--line);color:var(--faint)}
+.chip.s-aprobada .ic,.chip.s-aprobada .cr,.chip.s-aprobada .o{color:var(--faint)}
+.chip.s-disponible,.chip.s-tfg{background:var(--accent-soft);border:1.5px solid var(--accent);font-weight:500}
+.chip.s-disponible .ic,.chip.s-tfg .ic{color:var(--accent)}
+.chip.s-pendiente_examen{background:var(--warn-soft);border:1.5px solid var(--warn);font-weight:500}
+.chip.s-pendiente_examen .ic{color:var(--warn)}
+.chip.s-reprobada{background:var(--bad-soft);border:1.5px solid var(--bad);font-weight:500}
+.chip.s-reprobada .ic{color:var(--bad)}
+.chip.s-bloqueada,.chip.s-no_dicta{border-style:dashed;color:var(--muted);background:transparent}
+.chip.s-bloqueada .ic,.chip.s-no_dicta .ic{color:var(--muted)}
+.chip.s-no_dicta .nm{text-decoration:line-through}
+.chip.plan{background:var(--plan);border-color:var(--plan);color:var(--surface)}
+.chip.plan .ic,.chip.plan .cr,.chip.plan .o{color:var(--surface)}
+.chip.dim{opacity:.3}
+.chip.mini{cursor:default;padding:3px 8px;font-size:12px}
+.chip.mini:hover{border-color:inherit}
+@media (max-width:640px){.planbar .it{display:none}.planbar.open .it{display:inline}.planbar .ttl{flex-basis:100%}.planbar .sp{display:none}.planbar .pb-more{display:inline-flex}.planbar .btn{padding:6px 10px;font-size:13px}}
+@media (max-width:520px){.planbar{padding:10px 12px;gap:4px 12px}.planbar .ttl{font-size:15px}.sem{grid-template-columns:1fr;gap:6px}.sem .lbl{font-size:16px}.sem .lbl small{display:inline;margin-left:6px}.chip .nm{max-width:26ch}}
+
+/* Lista */
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.item{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;width:100%}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--sunk)}
+.item .nm{font-weight:600;min-width:0}
+.item .meta{grid-column:1/2;font-size:13px;color:var(--muted)}
+.item .side{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.item .cr{font-family:var(--f-mono);font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--sunk);color:var(--muted);margin-left:4px;vertical-align:1px}
+.tag.mine{background:var(--accent-soft);color:var(--accent)}
+.tag.need{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+
+/* Detalle */
+dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:0;width:min(560px, calc(100vw - 32px));max-height:min(82vh, 760px)}
+dialog::backdrop{background:rgba(10,16,14,.45)}
+.det{padding:18px 20px 20px;overflow:auto}
+.det .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.det h3{font-size:20px}
+.det .code{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:2px}
+.det .x{border:0;background:var(--sunk);color:var(--ink);border-radius:8px;width:32px;height:32px;cursor:pointer;flex:none;font-size:18px;line-height:1}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(105px,100%),1fr));gap:10px;margin:16px 0}
+.facts div{background:var(--sunk);border-radius:var(--r-sm);padding:8px 10px}
+.facts dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.facts dd{margin:2px 0 0;font-weight:600}
+.det h4{margin:14px 0 6px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.det ul{margin:0;padding:0;list-style:none}
+.det li{padding:6px 0;font-size:14px;display:flex;gap:8px;align-items:baseline}
+.det p{margin:6px 0;font-size:14px;color:var(--muted)}
+.det .cta{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* Requisitos */
+.checks{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 16px;display:flex;flex-direction:column;gap:10px}
+.checks .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.checks .pills{display:flex;flex-wrap:wrap;gap:6px}
+.checks .pill{font-size:13px;padding:3px 10px}
+.checks details>summary{cursor:pointer;color:var(--accent);font-size:13px;list-style:none}
+.checks details>summary::-webkit-details-marker{display:none}
+.checks details[open]>summary{margin-bottom:6px}
+.checks h4{margin:10px 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.checks ul{list-style:none;margin:0;padding:0}
+.checks li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.checks li:last-child{border-bottom:0}
+.checks li .m{color:var(--muted);font-size:13px}
+.pb-more{display:none}
+
+/* Detalle de módulo */
+.det .lead{font-size:15px;color:var(--ink);margin:12px 0 4px;line-height:1.55}
+.det .lead b{font-weight:600}
+.det li.uc{justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.det li.uc:last-child{border-bottom:0}
+.det li.uc .m{font-size:13px;color:var(--muted)}
+.det .box{background:var(--sunk);border-radius:var(--r-sm);padding:10px 12px;margin-top:14px;font-size:13px;color:var(--muted)}
+.det .box b{color:var(--ink)}
+.det .back{margin-bottom:6px}
+
+/* Preguntas frecuentes */
+.faq details .body p{margin:10px 0 0;font-size:14px;color:var(--ink);max-width:72ch}
+.faq details .body p+p{margin-top:8px}
+.faq summary .t{font-weight:600}
+
+/* Barra de plan */
+.planbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom, 0px));margin-top:18px;z-index:5;
+  background:var(--surface);border:1.5px solid var(--plan);border-radius:var(--r);padding:12px 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+.planbar .ttl{font-weight:700;color:var(--plan);font-family:var(--f-display);font-size:16px}
+.planbar .it{font-size:13px;color:var(--muted)}
+.planbar .it b{color:var(--ink)}
+.planbar .it b.bad{color:var(--ink)} .planbar .it b.ok{color:var(--ok)}
+.planbar .sp{flex:1}
+
+/* Escolaridad */
+details.esc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.esc>summary{cursor:pointer;padding:14px 16px;font-weight:600}
+.tblwrap{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 12px;white-space:nowrap}
+td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-family:var(--f-mono);font-size:13px}
+tr.grp td{background:var(--sunk);font-weight:600;font-size:13px}
+td .m{font-size:12px;color:var(--muted)}
+
+footer{margin-top:40px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:80ch}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Malla FIC</h1>
+      <div class="sub" id="sub">Licenciatura en Comunicación · plan 2019</div>
+    </div>
+    <div class="actions">
+      <label class="btn primary" for="pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg>
+        <span id="btnCargar">Cargar mi escolaridad</span>
+      </label>
+      <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
+      <button class="btn" id="btnXlsx" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg>
+        Excel
+      </button>
+      <button class="btn ghost" id="btnBorrar" type="button" hidden>Borrar mis datos</button>
+    </div>
+  </header>
+
+  <div class="loader" id="loader">
+    <div>
+      <div id="loaderTxt"></div>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+    <label class="btn primary" for="pdf" id="loaderBtn">Elegir PDF</label>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <section class="block">
+    <div class="block-head"><h2>Lo próximo</h2><p>Ordenado por lo que más te acerca a recibirte.</p></div>
+    <div class="next" id="next"></div>
+    <div class="checks" id="checks"></div>
+  </section>
+
+  <section class="block">
+    <div class="block-head"><h2>Tu malla</h2><p>Tocá una materia para ver previas y detalles, o para sumarla a tu plan.</p></div>
+    <div class="toolbar">
+      <div class="seg" id="fVista" role="group" aria-label="Vista"></div>
+      <div class="seg" id="fMostrar" role="group" aria-label="Mostrar"></div>
+      <input type="search" id="fTxt" placeholder="Buscar materia o código" aria-label="Buscar materia">
+    </div>
+    <div class="keys" id="keys"></div>
+    <div id="malla"></div>
+    <div class="planbar" id="planbar" hidden></div>
+  </section>
+
+  <section class="block">
+    <div class="block-head"><h2>Cómo funciona la carrera</h2><p>Lo básico para entender tu escolaridad.</p></div>
+    <div class="next faq" id="faq"></div>
+  </section>
+
+  <section class="block">
+    <details class="esc" id="escBox">
+      <summary>Tu escolaridad completa</summary>
+      <div class="tblwrap"><table id="tEsc"></table></div>
+    </details>
+  </section>
+
+  <footer>
+    <div>Malla: <a href="https://mallas-curriculares.fic.edu.uy/index.php/licenciatura-en-comunicacion/" target="_blank" rel="noopener">mallas-curriculares.fic.edu.uy</a>, actualizada el <span id="mallaFecha"></span>. Previas, créditos y mínimos por módulo salen de ahí y de tu PDF.</div>
+    <div>No es un documento oficial. Ante cualquier duda, manda lo que diga Bedelía de la FIC.</div>
+    <div>Tu PDF se lee en este navegador y no se sube a ningún servidor. Lo que cargues queda guardado solo en este dispositivo hasta que toques «Borrar mis datos».</div>
+  </footer>
+</div>
+
+<dialog id="det" aria-labelledby="detTitle"><div class="det" id="detBody"></div></dialog>
+
+<script>
+const PLAN = {"actualizada": "4/5/2026", "orientaciones": {"AV": "Audiovisual", "CEC": "Educativa y Comunitaria", "PER": "Periodismo", "ORG": "Organizacional", "INV": "Investigación y Análisis", "PUB": "Publicidad", "MTD": "Multimedia y Tecnologías Digitales"}, "modulos": {"LM": "Lenguajes y medios", "TC": "Teoría y análisis de la comunicación", "SCP": "Sociedad, cultura y políticas de comunicación", "M": "Metodología", "PI": "Profesional integral"}, "modulos_min": {"LM": 58, "TC": 50, "SCP": 50, "M": 40, "PI": 84}, "ciclos": {"1": {"nombre": "Ciclo Inicial", "sems": [1, 2]}, "2": {"nombre": "Ciclo de Profundización", "sems": [3, 4, 5]}, "3": {"nombre": "Ciclo de Graduación", "sems": [6, 7, 8]}}, "requisitos_seminario_tfg": {"creditos_totales": 240, "ciclo_inicial": 90, "prof_comunes": 56, "prof_orientacion": 16}, "materias": [{"cod": "4022", "nombre": "Curso Introductorio", "cr": 2, "mod": "PI", "sem": 1, "tipo": "oblig", "alias": ["CURSO INTRODUCTORIO (UAE)"]}, {"cod": "6001", "nombre": "Introducción al Estudio del Audiovisual", "cr": 7, "mod": "LM", "sem": 1, "tipo": "oblig"}, {"cod": "5003", "nombre": "Teoría de la Comunicación I", "cr": 9, "mod": "TC", "sem": 1, "tipo": "oblig"}, {"cod": "5005", "nombre": "Pensamiento Social", "cr": 6, "mod": "SCP", "sem": 1, "tipo": "oblig", "alias": ["PENSAMIENTO SOCIAL I"]}, {"cod": "5008", "nombre": "Historia Contemporánea", "cr": 7, "mod": "SCP", "sem": 1, "tipo": "oblig"}, {"cod": "4030", "nombre": "Introducción a la Epistemología", "cr": 8, "mod": "M", "sem": 1, "tipo": "oblig"}, {"cod": "4020", "nombre": "Introducción a la Universidad", "cr": 4, "mod": "PI", "sem": 1, "tipo": "oblig"}, {"cod": "5033", "nombre": "Comprensión Lectora y Escritura en Español", "cr": 2, "mod": "LM", "sem": 1, "tipo": "opt", "alias": ["COMPRENSIÓN LECTORA/ESCRIT.ESPAÑOL"]}, {"cod": "TPAE", "nombre": "Taller de Producción Académica Estudiantil", "cr": 4, "mod": "LM", "sem": 1, "tipo": "opt", "nota": "Se repite en semestre par"}, {"cod": "BTP", "nombre": "Biblioterapia", "cr": 5, "mod": "SCP", "sem": 1, "tipo": "opt"}, {"cod": "403", "nombre": "Historia de las Ideas", "cr": 8, "mod": "SCP", "sem": 1, "tipo": "opt"}, {"cod": "26003", "nombre": "Monumentos como Documentos: Acercamiento al Patrimonio Documental", "cr": 6, "mod": "SCP", "sem": 1, "tipo": "opt"}, {"cod": "5006", "nombre": "Discurso, Técnica y Comunicación", "cr": 9, "mod": "TC", "sem": 2, "tipo": "oblig"}, {"cod": "4207", "nombre": "Economía y Política", "cr": 7, "mod": "SCP", "sem": 2, "tipo": "oblig"}, {"cod": "4043", "nombre": "Metodología de la Investigación en Información y Comunicación", "cr": 8, "mod": "M", "sem": 2, "tipo": "oblig"}, {"cod": "6002", "nombre": "Introducción a las Profesiones de la Comunicación", "cr": 7, "mod": "PI", "sem": 2, "tipo": "oblig"}, {"cod": "TER", "nombre": "Terminología", "cr": 4, "mod": "LM", "sem": 2, "tipo": "opt", "act": ["INV"]}, {"cod": "MSLL", "nombre": "Seminario Miradas sobre la Lectura", "cr": 5, "mod": "LM", "sem": 2, "tipo": "opt"}, {"cod": "O1048", "nombre": "El Imaginario Social Uruguayo", "cr": 9, "mod": "TC", "sem": 2, "tipo": "opt", "act": ["INV"]}, {"cod": "O1821", "nombre": "Estado, Justicia y Comunicación", "cr": 6, "mod": "SCP", "sem": 2, "tipo": "opt"}, {"cod": "O1007", "nombre": "Consumo, Cultura y Comunicación", "cr": 9, "mod": "SCP", "sem": 2, "tipo": "opt", "act": ["INV"]}, {"cod": "402", "nombre": "Proceso Cultural del Uruguay", "cr": 8, "mod": "SCP", "sem": 2, "tipo": "opt"}, {"cod": "O1039", "nombre": "Argumentación", "cr": 9, "mod": "M", "sem": 2, "tipo": "opt", "nota": "Cupo 330"}, {"cod": "26012", "nombre": "Fundamentos de Inteligencia Artificial", "cr": 6, "mod": "M", "sem": 2, "tipo": "opt"}, {"cod": "26020", "nombre": "Lenguaje, Cultura y Pensamiento", "cr": 9, "mod": "LM", "sem": 3, "tipo": "oblig", "alias": ["LENGUA I"]}, {"cod": "4203", "nombre": "Comunicación Sonora", "cr": 6, "mod": "LM", "sem": 3, "tipo": "oblig", "ori": ["AV"]}, {"cod": "25ONT", "nombre": "Ontologías de la Comunicación Contemporánea", "cr": 6, "mod": "SCP", "sem": 3, "tipo": "oblig", "alias": ["ONTOLOGÍA DE LA COMUNICACIÓN CONTEMPORÁNEA"]}, {"cod": "4040", "nombre": "Estadística Básica", "cr": 8, "mod": "M", "sem": 3, "tipo": "oblig"}, {"cod": "CED", "nombre": "Contenidos Educativos Digitales Accesibles: Texto, Videos y Podcast", "cr": 5, "mod": "LM", "sem": 3, "tipo": "opt"}, {"cod": "4205", "nombre": "Teoría de la Comunicación II", "cr": 9, "mod": "TC", "sem": 3, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O1387", "nombre": "Herramientas para la Comunicación Participativa", "cr": 9, "mod": "TC", "sem": 3, "tipo": "opt", "ori": ["CEC"], "act": ["EXT"]}, {"cod": "O1232", "nombre": "Medios, Política y Democracia", "cr": 7, "mod": "SCP", "sem": 3, "tipo": "opt", "alias": ["MEDIOS, POLÍTICA Y DEMOCRACIA EN URUGUAY"]}, {"cod": "O136", "nombre": "Alfabetización en Información", "cr": 5, "mod": "SCP", "sem": 3, "tipo": "opt"}, {"cod": "5060", "nombre": "Enfoques de las TIC", "cr": 8, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["MTD"], "nota": "Previa del seminario TFG de Multimedia"}, {"cod": "EDI", "nombre": "Edición de Documentos Digitales", "cr": 5, "mod": "PI", "sem": 3, "tipo": "opt", "alias": ["EDICIÓN DE DOCUMENTOS DIGITALES (ECOM)"]}, {"cod": "O1361", "nombre": "Introducción a la Comunicación Organizacional", "cr": 9, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1101", "nombre": "Introducción a la Comunicación Publicitaria", "cr": 9, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["PUB"], "nota": "Previa de los seminarios TFG de Publicidad"}, {"cod": "B101", "nombre": "Historia de los Documentos", "cr": 8, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["AV"], "nota": "Cupo 10; requiere estar inscripta/o en orientación Audiovisual"}, {"cod": "CLP", "nombre": "Lengua Extranjera: Comprensión Lectora (Portugués o Inglés)", "cr": 6, "mod": "LM", "sem": 4, "tipo": "oblig", "alias": ["COMPRENSIÓN LECTORA EN PORTUGUÉS", "COMPRENSIÓN LECTORA EN INGLÉS"]}, {"cod": "4204", "nombre": "Teoría del Cine y Medios Audiovisuales", "cr": 8, "mod": "TC", "sem": 4, "tipo": "oblig", "ori": ["AV"], "alias": ["TEORÍA DEL CINE Y MEDIOS AUDIOV."]}, {"cod": "4044", "nombre": "Diseño y Análisis", "cr": 8, "mod": "M", "sem": 4, "tipo": "oblig"}, {"cod": "O1704", "nombre": "Fotografía", "cr": 8, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["AV"], "nota": "Cupo 50"}, {"cod": "O6521", "nombre": "Teorías y Prácticas de la Accesibilidad en la Comunicación", "cr": 8, "mod": "LM", "sem": 4, "tipo": "opt"}, {"cod": "O1127", "nombre": "Taller de Comunicación Oral y Escrita", "cr": 10, "mod": "LM", "sem": 4, "tipo": "opt", "nota": "Cupo 35"}, {"cod": "O3000", "nombre": "Edición I", "cr": 9, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["AV"]}, {"cod": "25DIS", "nombre": "Diseño Gráfico", "cr": 9, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["PUB"], "nota": "Cupo 35"}, {"cod": "O1240", "nombre": "Tecnología Aplicada al Sonido", "cr": 9, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["AV", "MTD"], "nota": "2 grupos, cupo 35 c/u"}, {"cod": "O6311", "nombre": "Taller de Interacción", "cr": 6, "mod": "LM", "sem": 4, "tipo": "opt", "nota": "Solo se dictó en 2023", "no_dicta": true}, {"cod": "26002", "nombre": "Cartografías sobre la Lectura", "cr": 5, "mod": "LM", "sem": 4, "tipo": "opt"}, {"cod": "O1040", "nombre": "Teoría de la Comunicación III", "cr": 8, "mod": "TC", "sem": 4, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "4200", "nombre": "Sociología de la Comunicación", "cr": 6, "mod": "TC", "sem": 4, "tipo": "opt"}, {"cod": "B501", "nombre": "Historia de la Ciencia", "cr": 8, "mod": "TC", "sem": 4, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O1606", "nombre": "Ciencia, Tecnología y Sociedad", "cr": null, "mod": "SCP", "sem": 4, "tipo": "opt", "ori": ["INV"], "act": ["INV"], "nota": "Bienal, años pares desde 2024"}, {"cod": "26011", "nombre": "Pensamiento Crítico e Información Documental", "cr": 4, "mod": "SCP", "sem": 4, "tipo": "opt"}, {"cod": "O952", "nombre": "Industrias Culturales y Plataformas Digitales", "cr": 9, "mod": "SCP", "sem": 4, "tipo": "opt", "ori": ["MTD"]}, {"cod": "O1328", "nombre": "Estadística III: Introducción a la Ciencia de Datos", "cr": 9, "mod": "M", "sem": 4, "tipo": "opt", "nota": "Cupo 30"}, {"cod": "24010", "nombre": "Taller de Metodología Cuantitativa", "cr": 9, "mod": "M", "sem": 4, "tipo": "opt"}, {"cod": "24003", "nombre": "Mapeos Comunicacionales", "cr": 10, "mod": "PI", "sem": 4, "tipo": "opt", "ori": ["CEC"], "act": ["PPP"]}, {"cod": "O651", "nombre": "Proyecto Byblos", "cr": 3, "mod": "PI", "sem": 4, "tipo": "opt", "act": ["EXT"]}, {"cod": "O1145", "nombre": "Comunicación Estratégica", "cr": 9, "mod": "PI", "sem": 4, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1262", "nombre": "Introducción al Periodismo", "cr": 9, "mod": "PI", "sem": 4, "tipo": "opt", "ori": ["PER", "MTD"]}, {"cod": "O1521", "nombre": "Curso-Taller en Extensión Universitaria", "cr": 6, "mod": "PI", "sem": 4, "tipo": "opt"}, {"cod": "O1653", "nombre": "Tutorías entre Pares", "cr": 8, "mod": "PI", "sem": 4, "tipo": "opt"}, {"cod": "26021", "nombre": "Lengua, Sociedad y Variación", "cr": 9, "mod": "LM", "sem": 5, "tipo": "oblig", "prev": [["26020", "aprobada"]], "alias": ["LENGUA II"], "nota": "Se dicta en semestre par"}, {"cod": "5300", "nombre": "Semiótica", "cr": 8, "mod": "TC", "sem": 5, "tipo": "oblig"}, {"cod": "O1527", "nombre": "Taller Documental I", "cr": 10, "mod": "LM", "sem": 5, "tipo": "opt", "ori": ["AV"], "prev": [["4204", "aprobada"]]}, {"cod": "O2222", "nombre": "Edición II", "cr": 9, "mod": "LM", "sem": 5, "tipo": "opt", "ori": ["AV"], "nota": "Cupo 60"}, {"cod": "24CGC", "nombre": "Cuerpo, Género y Comunicación", "cr": 9, "mod": "TC", "sem": 5, "tipo": "opt", "ori": ["CEC"]}, {"cod": "24035", "nombre": "Tecnologías para la Preservación Audiovisual I", "cr": 8, "mod": "SCP", "sem": 5, "tipo": "opt"}, {"cod": "26004", "nombre": "Información, Acceso y Derechos en Uruguay", "cr": 4, "mod": "SCP", "sem": 5, "tipo": "opt"}, {"cod": "O1112", "nombre": "Cualitativa I", "cr": 9, "mod": "M", "sem": 5, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O1102", "nombre": "Metodologías Participativas de Investigación", "cr": 10, "mod": "M", "sem": 5, "tipo": "opt", "ori": ["CEC"], "act": ["PPP", "INV", "EXT"], "alias": ["METODOLOGÍAS PARTICIPATIVAS DE INVESTIG."]}, {"cod": "26015", "nombre": "Atención de Cuentas y Marketing", "cr": 10, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PUB"], "alias": ["ATENCIÓN DE CUENTAS Y PLANIFICACIÓN ESTRATÉGICA"]}, {"cod": "O6002", "nombre": "Laboratorio de Proyectos de Extensión", "cr": 6, "mod": "PI", "sem": 5, "tipo": "opt", "act": ["EXT"]}, {"cod": "O1103", "nombre": "Identidad e Imagen Organizacional", "cr": 9, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["ORG"]}, {"cod": "26018", "nombre": "Periodismo Radial I", "cr": 8, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PER", "MTD"], "alias": ["RADIO I"]}, {"cod": "26016", "nombre": "Periodismo Informativo", "cr": 8, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PER", "MTD"], "prev": [["O1262", "aprobada"]]}, {"cod": "O1147", "nombre": "Creatividad Publicitaria I", "cr": 9, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PUB"]}, {"cod": "24CIA", "nombre": "Comunicación e Inteligencia Artificial", "cr": 9, "mod": "LM", "sem": 6, "tipo": "opt", "ori": ["MTD"], "alias": ["COMUNICACIÓN E INTELIGENCIA ARTIFICIAL (PPP)"]}, {"cod": "O1179", "nombre": "Debates y Desplazamientos de la Investigación en Comunicación", "cr": 9, "mod": "TC", "sem": 6, "tipo": "opt", "ori": ["INV"], "nota": "No se dictó en 2025"}, {"cod": "24027", "nombre": "Intervenir en Comunicación", "cr": 10, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["CEC"], "act": ["EXT", "PPP"]}, {"cod": "O1041", "nombre": "Comunicación Política", "cr": 8, "mod": "SCP", "sem": 6, "tipo": "opt"}, {"cod": "O1461", "nombre": "Antropología Cultural", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt"}, {"cod": "O1140", "nombre": "Historia de los Medios", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["INV"]}, {"cod": "O1157", "nombre": "Comunicación en Políticas Públicas", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["CEC"]}, {"cod": "24014", "nombre": "Psicosociología de los Procesos Comunicacionales", "cr": 7, "mod": "SCP", "sem": 6, "tipo": "opt"}, {"cod": "O7010", "nombre": "Sociedad, Cultura y TIC", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["AV", "MTD"], "act": ["INV"]}, {"cod": "26006", "nombre": "Ética de la Información y la Comunicación", "cr": 6, "mod": "SCP", "sem": 6, "tipo": "opt"}, {"cod": "O1551", "nombre": "Taller de Etnografías Audiovisuales", "cr": 9, "mod": "M", "sem": 6, "tipo": "opt", "ori": ["MTD"]}, {"cod": "O1123", "nombre": "Diseño de Proyectos en Organizaciones", "cr": 9, "mod": "M", "sem": 6, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O852", "nombre": "Taller de Etnografía: Comunicación y Territorios del Habitar", "cr": 10, "mod": "M", "sem": 6, "tipo": "opt", "ori": ["MTD"], "nota": "Suspendido en 2026", "no_dicta": true}, {"cod": "O7006", "nombre": "Taller del Laboratorio Audiovisual de Contenidos", "cr": 10, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["AV"], "prev": [["O1527", "cursada"]], "act": ["PPP"], "alias": ["TALLER DEL LABORATORIO AUDIVISUAL DE CONTENIDOS PPP"], "nota": "Cupo 75"}, {"cod": "26017", "nombre": "Periodismo Narrativo", "cr": 8, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PER"], "prev": [["26016", "aprobada"]]}, {"cod": "26019", "nombre": "Periodismo Radial II", "cr": 9, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PER", "MTD"], "prev": [["26018", "aprobada"]], "act": ["PPP"]}, {"cod": "O2022", "nombre": "Creatividad Publicitaria II", "cr": 9, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PUB"], "prev": [["O1147", "aprobada"]], "nota": "No se dicta en 2026", "no_dicta": true}, {"cod": "O1234", "nombre": "Planificación de Medios", "cr": 7, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PUB"], "nota": "Desde 2027 es previa del seminario TFG de Publicidad"}, {"cod": "O1301", "nombre": "Historia del Cine Documental", "cr": 9, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["AV"]}, {"cod": "O1235", "nombre": "Audiovisión I", "cr": 9, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["AV"], "nota": "Alterna turno mañana/noche por año"}, {"cod": "O6221", "nombre": "Laboratorio de Accesibilidad a los Medios", "cr": 10, "mod": "LM", "sem": 7, "tipo": "opt"}, {"cod": "2403", "nombre": "Taller de Escritura y Defensa de Trabajos Finales en el Grado", "cr": 4, "mod": "LM", "sem": 7, "tipo": "opt"}, {"cod": "O2410", "nombre": "Fundamentos Lingüísticos de la Comunicación I", "cr": 10, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "25CED", "nombre": "Ciudadanía en Entornos Digitales", "cr": 8, "mod": "LM", "sem": 7, "tipo": "opt"}, {"cod": "26007", "nombre": "Inteligencia Artificial Avanzada", "cr": 5, "mod": "LM", "sem": 7, "tipo": "opt"}, {"cod": "O1183", "nombre": "Psicología Grupal", "cr": 9, "mod": "SCP", "sem": 7, "tipo": "opt", "prev": [["24014", "aprobada"]], "nota": "Cupo 20"}, {"cod": "O1822", "nombre": "Libertades Informativas y Regulación del Periodismo", "cr": 9, "mod": "SCP", "sem": 7, "tipo": "opt"}, {"cod": "24PAT", "nombre": "Psicología Aplicada al Trabajo en Equipo para Profesionales de la Información", "cr": 4, "mod": "SCP", "sem": 7, "tipo": "opt"}, {"cod": "O1156", "nombre": "Cualitativa II", "cr": 9, "mod": "M", "sem": 7, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "24011", "nombre": "Seminario de Herramientas Metodológicas para el TFG", "cr": 9, "mod": "M", "sem": 7, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O2135", "nombre": "Taller Documental II", "cr": 10, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["AV"], "prev": [["O1527", "cursada"]], "act": ["PPP"], "alias": ["TALLER DOCUMENTAL II (10 CR) PPP"], "nota": "Cupo 35"}, {"cod": "O1238", "nombre": "Negociación", "cr": 9, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1302", "nombre": "Sala de Redacción", "cr": 20, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["PER"], "prev": [["26016", "aprobada"]], "act": ["PPP"], "nota": "Anual; cupo 60"}, {"cod": "O1131", "nombre": "Publicidad Digital", "cr": 9, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["PUB", "MTD"]}, {"cod": "O7002", "nombre": "Trabajar en Comunicación", "cr": 8, "mod": "PI", "sem": 7, "tipo": "opt", "alias": ["TRABAJAR EN COMUNICACIÓN (INV)"]}, {"cod": "O1151", "nombre": "Arte y Comunicación", "cr": 9, "mod": "LM", "sem": 8, "tipo": "opt"}, {"cod": "O2601", "nombre": "Fundamentos Lingüísticos de la Comunicación II", "cr": 10, "mod": "LM", "sem": 8, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "EYC24", "nombre": "Ética y Ciencia de la Información", "cr": 6, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "24036", "nombre": "Tecnologías para la Preservación Audiovisual II", "cr": 8, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "O1174", "nombre": "Comunicación y Extensión Rural", "cr": 9, "mod": "SCP", "sem": 8, "tipo": "opt", "ori": ["CEC"], "act": ["EXT"]}, {"cod": "O1227", "nombre": "Derechos Culturales y Derecho a la Cultura", "cr": 6, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "GCUI", "nombre": "Gestión Cultural en Unidades de Información", "cr": 5, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "O3100", "nombre": "Audiovisión II", "cr": null, "mod": null, "sem": 8, "tipo": "opt", "ori": ["AV"], "prev": [["O1235", "cursada"]], "nota": "Cupo 30; créditos no figuran en la malla"}, {"cod": "O1331", "nombre": "Asuntos Públicos", "cr": 9, "mod": "PI", "sem": 8, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1717", "nombre": "Marketing Estratégico", "cr": 9, "mod": "PI", "sem": 8, "tipo": "opt", "ori": ["PUB"]}, {"cod": "STG7", "nombre": "Seminario Trabajo de Grado por Orientación (7º sem.)", "cr": 10, "mod": "PI", "sem": 7, "tipo": "oblig", "tfg": true}, {"cod": "STG8", "nombre": "Seminario Trabajo de Grado por Orientación (8º sem.)", "cr": 10, "mod": "PI", "sem": 8, "tipo": "oblig", "tfg": true, "prev": [["STG7", "cursada"]]}]};
+</script>
+
+<script id="nucleo">
+// NUCLEO-INICIO — funciones puras (sin DOM): lectura del PDF ya extraído y análisis.
+const AREA_A_MOD = [["LENGUAJES","LM"],["TEOR","TC"],["SOCIEDAD","SCP"],["METODOL","M"],["PROFESIONAL","PI"]];
+const ORIENT_PERFIL = {AUDIOVISUAL:"AV", EDUCATIVA:"CEC", PERIODISMO:"PER", ORGANIZACIONAL:"ORG", INVESTIGACI:"INV", PUBLICIDAD:"PUB", MULTIMEDIA:"MTD"};
+const HEADER_TOKENS = new Set(["Cant.","Aprobación","Unidad Curricular","Unidad","Curricular","Créd.","Actividad","sin","Reproba","Reproba-","validez","-ciones","ciones","Fecha","Concepto","Fecha Concepto"]);
+
+function normNombre(s){
+  s = String(s||"").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  s = s.replace(/\([^)]*\b(INV|EXT|PPP|ECOM|UAE|CR)\b[^)]*\)/g," ").replace(/\b(PPP|\d+ CR)\b/g," ");
+  return s.replace(/[^A-Z0-9 ]/g," ").replace(/\s+/g," ").trim();
+}
+const fechaOk = s => (s && !s.startsWith("*")) ? s : null;
+function areaAMod(area){
+  const a = normNombre(area);
+  for (const [k,v] of AREA_A_MOD) if (a.startsWith(k)) return v;
+  return null;
+}
+
+function agrupar(items, tol=3.5){
+  const xs = items.filter(i => i.str && i.str.trim()).sort((a,b) => a.top - b.top || a.x - b.x);
+  const out = []; let cur = [], top0 = null;
+  for (const it of xs){
+    if (top0 === null || it.top - top0 > tol){ if (cur.length) out.push(cur.sort((a,b)=>a.x-b.x)); cur = [it]; top0 = it.top; }
+    else cur.push(it);
+  }
+  if (cur.length) out.push(cur.sort((a,b)=>a.x-b.x));
+  return out;
+}
+
+function parseActividad(cells){
+  const a = {tipo:null, sin_validez:null, reprob:null, fecha:null, concepto:null}; const conc = [];
+  for (const c of cells){
+    const x = c.x, t = c.str.trim();
+    if (x >= 315 && x < 380 && (t === "Curso" || t === "Examen")) a.tipo = t;
+    else if (x >= 390 && x < 420 && /^\d+$/.test(t)) a.sin_validez = +t;
+    else if (x >= 420 && x < 450 && /^\d+$/.test(t)) a.reprob = +t;
+    else if (x >= 450 && x < 505) a.fecha = fechaOk(t);
+    else if (x >= 505) conc.push(t);
+  }
+  const c = conc.join(" ");
+  a.concepto = (!c || c.startsWith("*")) ? null : c;
+  return a;
+}
+
+function parseResumenPagina(lineas, resumen, cicloRes){
+  const filas = [], etiquetas = [];
+  for (const l of lineas){
+    const top = l.reduce((s,c)=>s+c.top,0)/l.length;
+    const txt = l.map(c=>c.str.trim()).join(" ");
+    if (txt.includes("Mínimos:")){
+      const mm = txt.match(/Mínimos:\s*(\d+)/), ma = txt.match(/Aprobados:\s*(\d+)/);
+      filas.push({y:top, min: mm ? +mm[1] : 0, aprob: ma ? +ma[1] : 0,
+        plan: /TOTAL DEL PLAN/.test(txt), total: /TOTAL:/.test(txt) && !/TOTAL DEL PLAN/.test(txt), partes:[]});
+    }
+    const izq = l.filter(c => c.x < 205 && !/^TOTAL/.test(c.str.trim()) && !/^(DEL|PLAN:)$/.test(c.str.trim()));
+    if (izq.length) etiquetas.push({y: izq.reduce((s,c)=>s+c.top,0)/izq.length, x: izq[0].x, txt: izq.map(c=>c.str.trim()).join(" ")});
+  }
+  const ev = [];
+  for (const e of etiquetas){
+    if (/^\d - CICLO/.test(e.txt)){ ev.push([e.y,"ciclo",e.txt]); continue; }
+    const cerca = filas.filter(f => !f.total && !f.plan && Math.abs(f.y - e.y) <= 9);
+    if (cerca.length) cerca.reduce((a,b) => Math.abs(a.y-e.y) <= Math.abs(b.y-e.y) ? a : b).partes.push(e);
+  }
+  filas.forEach(f => ev.push([f.y,"fila",f]));
+  ev.sort((a,b) => a[0]-b[0]);
+  for (const [,tipo,o] of ev){
+    if (tipo === "ciclo"){ cicloRes = o; continue; }
+    if (o.plan) resumen.push({nivel:"plan", ciclo:null, nombre:"TOTAL DEL PLAN", min:o.min, aprob:o.aprob});
+    else if (o.total) resumen.push({nivel:"ciclo", ciclo:cicloRes, nombre:cicloRes, min:o.min, aprob:o.aprob});
+    else {
+      const partes = o.partes.sort((a,b)=>a.y-b.y);
+      const x = partes.length ? partes[0].x : 100;
+      resumen.push({nivel: x < 55 ? "grupo" : "area", ciclo:cicloRes, nombre: partes.map(p=>p.txt).join(" ") || "?", min:o.min, aprob:o.aprob});
+    }
+  }
+  return cicloRes;
+}
+
+/** pages: [{items:[{str, x, top}]}] con x desde la izquierda y top desde arriba, en puntos PDF. */
+function parseEscolaridad(pages){
+  const ucs = [], resumen = [], texto = [];
+  let ciclo = null, grupo = null, area = null, modo = "tabla", uc = null, cicloRes = null;
+  // Hay dos variantes del reporte: "Resultados Finales e Intermedios" (con columna Actividad: Curso/Examen)
+  // y "Resultados Finales" (un renglón por materia). La columna de créditos se ubica por su encabezado.
+  let credX = 285, intermedios = false;
+  for (const pg of pages){
+    let estado = "antes"; const res = [];
+    for (const l of agrupar(pg.items)){
+      const txt = l.map(c=>c.str.trim()).join(" ").replace(/\s+/g," ").trim();
+      texto.push(txt);
+      if (estado === "antes"){ if (txt.startsWith("Tipo de inscripción")) estado = "dentro"; continue; }
+      if (estado === "fin") continue;
+      if (txt.startsWith("Código de verificación")){ estado = "fin"; continue; }
+      const hCred = l.find(c => c.str.trim() === "Créd.");
+      if (hCred) credX = hCred.x;
+      if (l.some(c => c.str.trim() === "Actividad")) intermedios = true;
+      if (txt.startsWith("PERFIL:") || l.every(c => HEADER_TOKENS.has(c.str.trim()))) continue;
+      if (txt.includes("RESUMEN DE AVANCE")){ modo = "resumen"; continue; }
+      if (/^(PROMEDIOS|ACTUACIÓN)/.test(txt)) modo = "fin";
+      if (modo === "fin") continue;
+      if (modo === "resumen"){ res.push(l); continue; }
+
+      const x0 = l[0].x;
+      if (/^\d - CICLO/.test(txt)){ ciclo = txt; grupo = area = null; continue; }
+      const nombre = l.filter(c => c.x < credX - 4);
+      const cred = l.find(c => c.x >= credX - 4 && c.x < credX + 25 && /^\d+$/.test(c.str.trim()));
+      const resto = l.filter(c => c.x >= credX + 25);
+      if (!cred && !resto.length && x0 >= 25 && x0 < 38){ grupo = txt; area = null; continue; }
+      if (!cred && !resto.length && x0 >= 38 && x0 < 55){ area = txt; continue; }
+      if (cred && nombre.length){
+        uc = {nombre: nombre.map(c=>c.str.trim()).join(" "), cr: +cred.str.trim(), ciclo, grupo, area, actividades: [], final: null};
+        ucs.push(uc);
+      } else if (nombre.length && !resto.length && uc && x0 < 25){
+        uc.nombre += " " + nombre.map(c=>c.str.trim()).join(" "); continue;
+      }
+      if (!uc || !resto.length) continue;
+      if (!intermedios){
+        const a = parseActividad(resto);
+        uc.final = {fecha:a.fecha, concepto:a.concepto, reprob:a.reprob || 0};
+        if (a.reprob) uc.actividades.push({tipo:null, sin_validez:null, reprob:a.reprob, fecha:null, concepto:null});
+        continue;
+      }
+      if (resto.some(c => c.str.trim().startsWith("Resultado"))){
+        const a = parseActividad(resto.filter(c => !c.str.trim().startsWith("Resultado")));
+        uc.final = {fecha:a.fecha, concepto:a.concepto, reprob:a.reprob || 0};
+      } else uc.actividades.push(parseActividad(resto));
+    }
+    if (res.length) cicloRes = parseResumenPagina(res, resumen, cicloRes);
+  }
+  const t = texto.join("\n");
+  const info = {formato: intermedios ? "intermedios" : "finales"};
+  let m = t.match(/(LICENCIATURA[^\n]*?)\s+(\d{4})\s+(\d{2}\/\d{2}\/\d{4})/);
+  info.carrera = m ? m[1].trim() : null; info.ingreso = m ? m[3] : null;
+  m = t.match(/PERFIL - ([^\n]+?)\s+\d{2}\/\d{2}\/\d{4}/); info.perfil = m ? m[1].trim() : null;
+  m = t.match(/EMISIÓN\s+(\d{2}\/\d{2}\/\d{4})/); info.emision = m ? m[1] : null;
+  const num = re => { const r = t.match(re); return r ? parseFloat(r[1]) : null; };
+  info.promedios = {aprobaciones: num(/APROBACIONES\*:\s*([\d.]+)/), ponderado: num(/PONDERADO POR CRÉDITOS\*:\s*([\d.]+)/), general: num(/GENERAL\*\*:\s*([\d.]+)/)};
+  return {ucs, resumen, info};
+}
+
+function estadoUC(u){
+  if (u.final && u.final.fecha) return "aprobada";
+  if (u.actividades.some(a => a.tipo === "Curso" && a.fecha)) return "pendiente_examen";
+  return "reprobada";
+}
+const numCiclo = s => { const m = String(s||"").match(/^(\d)/); return m ? +m[1] : null; };
+
+function analizar(esc, plan){
+  const {ucs, resumen, info} = esc;
+  const porNombre = {}, porCod = {};
+  for (const m of plan.materias){
+    porCod[m.cod] = m; porNombre[normNombre(m.nombre)] = m;
+    (m.alias||[]).forEach(a => porNombre[normNombre(a)] = m);
+  }
+  let ori = null;
+  for (const k in ORIENT_PERFIL) if (info.perfil && info.perfil.toUpperCase().includes(k)) ori = ORIENT_PERFIL[k];
+
+  for (const u of ucs){
+    u.estado = estadoUC(u); u.ciclo_n = numCiclo(u.ciclo);
+    const m = porNombre[normNombre(u.nombre)];
+    u.cod = m ? m.cod : null;
+    u.nombre_malla = m ? m.nombre : null;
+    u.mod = areaAMod(u.area);
+    u.reprobaciones = u.actividades.reduce((s,a) => s + (a.reprob||0), 0);
+    const tags = new Set();
+    (u.nombre.match(/\([^)]*\)/g)||[]).forEach(g => (g.match(/\b(INV|EXT|PPP)\b/g)||[]).forEach(t => tags.add(t)));
+    if (/\bPPP\b/.test(u.nombre)) tags.add("PPP");
+    if (m) (m.act||[]).forEach(a => tags.add(a));
+    u.act = [...tags].sort();
+    const cursos = u.actividades.filter(a => a.tipo === "Curso" && a.fecha);
+    u.fecha_curso = cursos.length ? cursos[cursos.length-1].fecha : null;
+    u.fecha_final = u.final ? u.final.fecha : null;
+    u.concepto = (u.final && u.final.fecha) ? u.final.concepto : (cursos.length ? cursos[cursos.length-1].concepto : null);
+  }
+  const rank = {aprobada:3, pendiente_examen:2, reprobada:1};
+  const estadoCod = {};
+  for (const u of ucs) if (u.cod && (!estadoCod[u.cod] || rank[u.estado] > rank[estadoCod[u.cod]])) estadoCod[u.cod] = u.estado;
+  const previaOk = (cod, tipo) => { const e = estadoCod[cod]; return e === "aprobada" || (tipo === "cursada" && e === "pendiente_examen"); };
+  const prevInfo = ([c,t]) => ({cod:c, nombre: porCod[c] ? porCod[c].nombre : c, tipo:t, ok: previaOk(c,t)});
+
+  const malla = plan.materias.map(m => {
+    const e = estadoCod[m.cod];
+    const prev = (m.prev||[]).map(prevInfo);
+    const faltan = prev.filter(p => !p.ok);
+    const est = e ? e : m.tfg ? "tfg" : faltan.length ? "bloqueada" : m.no_dicta ? "no_dicta" : "disponible";
+    const ciclo_n = m.sem <= 2 ? 1 : m.sem <= 5 ? 2 : 3;
+    const mi_ori = !!(ori && (m.ori||[]).includes(ori));
+    const mod_destino = (mi_ori && m.tipo === "opt") ? "PI" : m.mod;
+    return {...m, ori: m.ori||[], act: m.act||[], prev, faltan, estado: est, ciclo_n, mi_ori, mod_destino};
+  });
+
+  const ciclos = {};
+  for (const r of resumen){
+    const n = numCiclo(r.ciclo);
+    if (r.nivel === "ciclo") Object.assign(ciclos[n] = ciclos[n] || {grupos:[]}, {min:r.min, aprob:r.aprob, nombre:r.nombre});
+    else if (r.nivel === "grupo") (ciclos[n] = ciclos[n] || {grupos:[]}).grupos.push({...r, areas:[]});
+    else if (r.nivel === "area"){ const c = ciclos[n] = ciclos[n] || {grupos:[]}; if (c.grupos.length) c.grupos[c.grupos.length-1].areas.push(r); }
+  }
+  [90,135,135].forEach((min, i) => { const n = i + 1;
+    if (!ciclos[n]) ciclos[n] = {grupos:[], min, aprob:0, nombre: ["1 - CICLO INICIAL","2 - CICLO DE PROFUNDIZACIÓN","3 - CICLO DE GRADUACIÓN"][i]};
+    if (ciclos[n].min == null){ ciclos[n].min = min; ciclos[n].aprob = ciclos[n].grupos.reduce((s,g)=>s+g.aprob,0); } });
+  const tot = resumen.find(r => r.nivel === "plan") || {min:360, aprob: ucs.filter(u=>u.estado==="aprobada").reduce((s,u)=>s+u.cr,0)};
+  const pendientes = ucs.filter(u => u.estado === "pendiente_examen");
+  for (const n in ciclos){
+    const c = ciclos[n];
+    c.pendiente = pendientes.filter(u => u.ciclo_n === +n).reduce((s,u)=>s+u.cr,0);
+    c.falta = Math.max(0, (c.min||0) - (c.aprob||0));
+    c.comunesFalta = c.grupos.filter(g => g.nombre.startsWith("COMUNES")).reduce((s,g)=>s+Math.max(0,g.min-g.aprob),0);
+  }
+
+  const modulos = {};
+  for (const k in plan.modulos) modulos[k] = {nombre: plan.modulos[k], min: (plan.modulos_min||{})[k] || 0, aprob:0, pendiente:0};
+  for (const u of ucs) if (u.mod && modulos[u.mod]){
+    if (u.estado === "aprobada") modulos[u.mod].aprob += u.cr;
+    else if (u.estado === "pendiente_examen") modulos[u.mod].pendiente += u.cr;
+  }
+
+  const tiene = tag => ucs.filter(u => u.act.includes(tag) && u.estado === "aprobada").map(u => u.nombre_malla || u.nombre);
+  const egreso = [
+    {req:"Experiencia de extensión", ok: tiene("EXT").length > 0, detalle: tiene("EXT")},
+    {req:"Experiencia de investigación", ok: tiene("INV").length > 0, detalle: tiene("INV")},
+    {req:"Práctica preprofesional", ok: tiene("PPP").length > 0, detalle: tiene("PPP")},
+    {req:"Electiva en otro servicio universitario", ok: null, detalle: ["El PDF no la identifica. Si ya la hiciste, confirmalo con Bedelía."]},
+    {req:"Trabajo Final de Grado", ok: false, detalle: []},
+  ];
+  const rq = plan.requisitos_seminario_tfg, c1 = ciclos[1] || {}, c2 = ciclos[2] || {grupos:[]};
+  const gCom2 = c2.grupos.find(g => g.nombre.startsWith("COMUNES")) || {};
+  const gOri2 = c2.grupos.find(g => /OPCIONALES/.test(g.nombre) && !/^GEN/.test(g.nombre)) || {};
+  const tfg = [
+    {req:`Al menos ${rq.creditos_totales} créditos`, valor: tot.aprob, ok: (tot.aprob||0) >= rq.creditos_totales},
+    {req:`Ciclo Inicial completo (${rq.ciclo_inicial})`, valor: c1.aprob, ok: (c1.aprob||0) >= rq.ciclo_inicial},
+    {req:`${rq.prof_comunes} de los 68 obligatorios de Profundización`, valor: gCom2.aprob, ok: (gCom2.aprob||0) >= rq.prof_comunes},
+    {req:`${rq.prof_orientacion} créditos de tu orientación en Profundización`, valor: gOri2.aprob, ok: (gOri2.aprob||0) >= rq.prof_orientacion},
+  ];
+  const avisos = [];
+  if (info.formato === "finales") avisos.push("Este PDF es la versión «Resultados Finales»: no distingue un curso aprobado con examen pendiente de una materia reprobada. Para verlo bien, bajá la escolaridad con «Resultados Finales e Intermedios».");
+  if (info.carrera && !/COMUNICACI/.test(info.carrera)) avisos.push("Este PDF no parece de la Licenciatura en Comunicación. La malla y las previas de esta página son de Comunicación (plan 2019).");
+  const anioIng = info.ingreso ? +info.ingreso.slice(-4) : null;
+  if (anioIng && anioIng < 2018) avisos.push("Ingresaste antes de 2018. Tu generación tiene otra malla, así que las previas y materias de esta página pueden no aplicarte.");
+
+  return {
+    info: {...info, orientacion: ori, orientacion_nombre: ori ? plan.orientaciones[ori] : null},
+    total: {min: tot.min, aprob: tot.aprob, pendiente: pendientes.reduce((s,u)=>s+u.cr,0)},
+    ciclos, modulos, ucs, malla, egreso, tfg, avisos,
+    fuera_de_malla: ucs.filter(u => !u.cod).map(u => u.nombre),
+  };
+}
+
+/** Estudiante ficticio para mostrar la herramienta antes de cargar un PDF. */
+function escolaridadEjemplo(plan){
+  const porCod = Object.fromEntries(plan.materias.map(m => [m.cod, m]));
+  const AREA = {LM:"LENGUAJES Y MEDIOS", TC:"TEORÍA Y ANÁLISIS DE LA COMUNICACIÓN", SCP:"SOCIEDAD, CULTURA Y POLÍTICAS DE COMUNICACIÓN", M:"METODOLOGÍA", PI:"PROFESIONAL INTEGRAL"};
+  const C = ["1 - CICLO INICIAL","2 - CICLO DE PROFUNDIZACIÓN","3 - CICLO DE GRADUACIÓN"];
+  // [código, estado, concepto, fecha]  estado: a=aprobada, p=examen pendiente, r=reprobada
+  const filas = [
+    ["4022","a","S/C","10/03/2022"],["6001","a","Bueno","18/07/2022"],["5003","a","Muy Bueno","20/07/2022"],["5005","a","Bueno","05/08/2022"],
+    ["5008","a","Muy Bueno","22/07/2022"],["4030","a","Aceptable","12/08/2022"],["4020","a","Muy Bueno","26/08/2022"],["5033","a","S/C","09/03/2022"],
+    ["5006","a","Bueno","14/12/2022"],["4207","a","Muy Bueno","09/12/2022"],["4043","a","Bueno","16/12/2022"],["6002","a","Excelente","20/12/2022"],
+    ["O1048","a","Muy Bueno","15/12/2022"],["402","a","Bueno","13/12/2022"],
+    ["26020","a","Bueno","30/06/2023"],["4203","a","Muy Bueno","07/07/2023"],["25ONT","a","Bueno","21/07/2023"],["4040","r",null,null],
+    ["CLP","a","Muy Bueno","04/12/2023"],["4204","a","Bueno","11/12/2023"],["4044","a","Aceptable","15/12/2023"],["5300","a","Bueno","05/07/2024"],
+    ["26021","p","Bueno","28/06/2024"],
+    ["O1262","a","Muy Bueno","13/12/2023"],["26016","a","Excelente","12/07/2024"],["26018","a","Muy Bueno","19/07/2024"],
+    ["O1127","a","Bueno","06/12/2023"],["4200","a","Muy Bueno","10/12/2024"],["O1232","a","Bueno","26/07/2024"],["O1704","a","Bueno","05/12/2024"],
+    ["26019","a","Muy Bueno","11/07/2025"],["O1041","r",null,null],["O1822","a","Bueno","18/07/2025"],["26017","a","Excelente","12/12/2025"],
+  ];
+  const ori = "PER";
+  const ucs = filas.map(([cod, st, conc, f]) => {
+    const m = porCod[cod]; const cn = m.sem <= 2 ? 1 : m.sem <= 5 ? 2 : 3;
+    const esOri = m.tipo === "opt" && (m.ori||[]).includes(ori);
+    const grupo = m.tipo === "oblig" ? "COMUNES" : esOri ? "PERIODISMO - OPCIONALES-LIBRES" : (cn === 1 ? "OPCIONALES - LIBRES" : "GENÉRICAS OPCIONALES-LIBRES");
+    const area = AREA[esOri ? "PI" : m.mod];
+    const act = st === "a" ? [{tipo:"Curso", sin_validez:0, reprob:0, fecha:f, concepto:conc}]
+              : st === "p" ? [{tipo:"Curso", sin_validez:0, reprob:0, fecha:f, concepto:"S/C"}]
+              : [{tipo:"Curso", sin_validez:0, reprob:1, fecha:null, concepto:null}];
+    return {nombre: m.nombre.toUpperCase(), cr: m.cr, ciclo: C[cn-1], grupo, area, actividades: act,
+      final: st === "a" ? {fecha:f, concepto:conc, reprob:0} : {fecha:null, concepto:null, reprob: st === "r" ? 1 : 0}};
+  });
+  // Resumen de avance armado como lo presenta Bedelía.
+  const mins = {
+    1: {total:90, grupos:[["COMUNES",72,{LM:7,M:16,PI:11,SCP:20,TC:18}],["OPCIONALES - LIBRES",18,null]]},
+    2: {total:135, grupos:[["PERIODISMO - OPCIONALES-LIBRES",16,null],["COMUNES",68,{LM:30,M:16,SCP:6,TC:16}],["GENÉRICAS OPCIONALES-LIBRES",0,null]]},
+    3: {total:135, grupos:[["PERIODISMO - OPCIONALES-LIBRES",16,null],["GENÉRICAS OPCIONALES-LIBRES",0,null]]},
+  };
+  const resumen = []; let totalPlan = 0;
+  for (const n of [1,2,3]){
+    const del = ucs.filter(u => u.ciclo === C[n-1] && u.final.fecha); let sumC = 0;
+    for (const [g, gmin, amins] of mins[n].grupos){
+      const ug = del.filter(u => u.grupo === g); const sg = ug.reduce((s,u)=>s+u.cr,0); sumC += sg;
+      resumen.push({nivel:"grupo", ciclo:C[n-1], nombre:g, min:gmin, aprob:sg});
+      for (const k of ["LM","M","PI","SCP","TC"]){
+        const sa = ug.filter(u => u.area === AREA[k]).reduce((s,u)=>s+u.cr,0);
+        const am = amins ? (amins[k]||0) : 0;
+        if (sa || am) resumen.push({nivel:"area", ciclo:C[n-1], nombre:AREA[k], min:am, aprob:sa});
+      }
+    }
+    resumen.push({nivel:"ciclo", ciclo:C[n-1], nombre:C[n-1], min:mins[n].total, aprob:sumC}); totalPlan += sumC;
+  }
+  resumen.push({nivel:"plan", ciclo:null, nombre:"TOTAL DEL PLAN", min:360, aprob: totalPlan});
+  return {ucs, resumen, info:{carrera:"LICENCIATURA EN COMUNICACIÓN V.2019", ingreso:"01/03/2022", perfil:"PERIODISMO", emision:"01/12/2026",
+    promedios:{aprobaciones:8.1, ponderado:8.0, general:7.6}}};
+}
+// NUCLEO-FIN
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const titulo = s => String(s||"").toLowerCase().replace(/(^|[\s(\/-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase())
+  .replace(/\b(De|Del|La|Las|Los|Y|E|En|Al|A|Para|Por|Sobre|Con)\b/g, w=>w.toLowerCase()).replace(/^./, c=>c.toUpperCase())
+  .replace(/\b(Ii|Iii|Iv)\b/g, w=>w.toUpperCase()).replace(/\b(Ia|Tic|Ppp|Inv|Ext|Efi|Uae|Ecom|Cr)\b/g, w=>w.toUpperCase());
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("mallafic:"+k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("mallafic:"+k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
+};
+const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
+const EST = {
+  aprobada:["✓ Aprobada","p-done"], pendiente_examen:["Examen pendiente","p-warn"], reprobada:["A recursar","p-bad"],
+  disponible:["Podés cursarla","p-acc"], tfg:["Seminario TFG","p-acc"], bloqueada:["Te falta una previa","p-idle"], no_dicta:["No se dicta","p-idle"],
+};
+const ICONO = {aprobada:"✓", pendiente_examen:"◷", reprobada:"!", disponible:"+", tfg:"+", bloqueada:"⊘", no_dicta:"⊘"};
+const cicloAbierto = {};
+const PREVIA_TXT = {aprobada:"aprobada", cursada:"con el curso aprobado"};
+
+let ESC = null, D = null, DEMO = true;
+let plan = new Set(store.get("plan", []));
+const angosta = (() => { try { return matchMedia("(max-width: 640px)").matches; } catch(e){ return false; } })();
+const F = Object.assign({vista: angosta ? "lista" : "malla", mostrar:"todo", txt:""}, store.get("filtros", {}));
+let planAbierto = false;
+
+const plannable = m => m.estado === "disponible" || m.estado === "reprobada" || (m.estado === "tfg" && D.tfg.every(t => t.ok));
+const enPlan = m => plan.has(m.cod) && plannable(m);
+const nombreUC = u => u.nombre_malla || titulo(u.nombre);
+
+function cargar(esc, demo){
+  ESC = esc; DEMO = demo;
+  D = analizar(JSON.parse(JSON.stringify(esc)), PLAN);
+  EST.reprobada[0] = D.info.formato === "finales" ? "Sin aprobar" : "A recursar";
+  if (!demo) store.set("escolaridad", esc);
+  render();
+}
+
+// ---------- Cálculos de plan ----------
+function sumarPlan(){
+  const c = {1:0,2:0,3:0}, m = {LM:0,TC:0,SCP:0,M:0,PI:0}; let n = 0, cr = 0;
+  for (const x of D.malla) if (enPlan(x)){ n++; cr += x.cr||0; c[x.ciclo_n] += x.cr||0; if (x.mod_destino && m[x.mod_destino] != null) m[x.mod_destino] += x.cr||0; }
+  return {n, cr, c, m};
+}
+const faltaCiclo = (n, p) => { const c = D.ciclos[n]; return c ? Math.max(0, c.falta - c.pendiente - (p ? p.c[n] : 0)) : 0; };
+const faltaMod = (k, p) => { const m = D.modulos[k]; return Math.max(0, m.min - m.aprob - m.pendiente - (p ? p.m[k] : 0)); };
+
+/** Materias de un módulo según el área en que figuran en la escolaridad (las partes de una misma materia se juntan). */
+function materiasDeModulo(k){
+  const agrupar = estado => { const mp = new Map();
+    D.ucs.filter(u => u.mod === k && u.estado === estado).forEach(u => { const key = u.cod || u.nombre;
+      const x = mp.get(key); if (x){ x.cr += u.cr; x.partes++; } else mp.set(key, {...u, partes:1}); });
+    return [...mp.values()]; };
+  const aprob = agrupar("aprobada"), pend = agrupar("pendiente_examen"), sin = agrupar("reprobada");
+  const enElPlan = D.malla.filter(m => enPlan(m) && m.mod_destino === k);
+  const disp = D.malla.filter(m => m.estado === "disponible" && !plan.has(m.cod) && m.mod_destino === k)
+    .sort((a,b) => (b.ciclo_n - a.ciclo_n) || ((b.cr||0) - (a.cr||0)) || a.nombre.localeCompare(b.nombre));
+  return {aprob, pend, sin, enElPlan, disp};
+}
+/** Cuántas materias, como mínimo, cubren `f` créditos con las disponibles de más créditos. */
+function materiasMinimas(k, f){
+  if (f <= 0) return 0;
+  const crs = D.malla.filter(m => m.estado === "disponible" && !plan.has(m.cod) && m.mod_destino === k && m.cr).map(m => m.cr).sort((a,b) => b-a);
+  let s = 0, n = 0; for (const c of crs){ if (s >= f) break; s += c; n++; }
+  return s >= f ? n : null;
+}
+const tipoGrupo = g => { g = String(g || ""); return g.startsWith("COMUNES") ? "obligatoria" : /^(GEN|OPCIONALES)/.test(g) ? "opcional" : "opcional de tu orientación"; };
+const materiasTxt = n => n == null ? "" : n === 1 ? "al menos 1 materia" : `al menos ${n} materias`;
+
+function bar(min, a, p=0, q=0, thin=false){
+  const tot = Math.max(min, a + p + q, 1), w = v => (100*v/tot).toFixed(2) + "%";
+  const tick = min && (a + p + q) > min ? `<span class="tick" style="left:${w(min)}"></span>` : "";
+  return `<div class="bar${thin?" thin":""}" role="img" aria-label="${a} de ${min}"><i class="a" style="left:0;width:${w(a)}"></i><i class="p" style="left:${w(a)};width:${w(p)}"></i><i class="q" style="left:${w(a+p)};width:${w(q)}"></i>${tick}</div>`;
+}
+
+// ---------- Render ----------
+function render(){
+  const I = D.info;
+  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · plan 2019 · ejemplo"
+    : ["Licenciatura en Comunicación", I.orientacion_nombre && "Orientación " + I.orientacion_nombre, I.emision && "escolaridad del " + I.emision].filter(Boolean).join(" · ");
+  $("#btnCargar").textContent = DEMO ? "Cargar mi escolaridad" : "Cargar otra";
+  $("#btnBorrar").hidden = DEMO;
+  const em = parseFecha(I.emision), dias = em ? Math.floor((Date.now() - em) / 864e5) : 0;
+  const vieja = !DEMO && dias > 30;
+  const avisos = [...D.avisos.map(a => `<p><b>${esc(a)}</b></p>`)];
+  if (vieja) avisos.unshift(`<p><b>Tu escolaridad es del ${esc(I.emision)} (hace ${dias < 60 ? dias + " días" : Math.round(dias / 30) + " meses"}).</b> Si aprobaste algo después, bajala de nuevo de Bedelías y cargala acá para ver tu avance actualizado.</p>`);
+  $("#loader").hidden = !DEMO && !avisos.length;
+  $("#loader").classList.toggle("demo", DEMO);
+  $("#loaderBtn").hidden = !DEMO && !vieja;
+  $("#loaderBtn").textContent = DEMO ? "Elegir PDF" : "Cargar una nueva";
+  $("#loaderTxt").innerHTML = DEMO
+    ? `<b>Estás viendo un ejemplo con un estudiante ficticio de Periodismo.</b>
+       <p>Subí tu certificado de escolaridad en PDF (el que bajás de Bedelías) y la página te muestra tu avance, qué te falta y qué podés cursar.
+       También podés arrastrar el PDF a esta ventana.</p>
+       <div class="how">El PDF se lee en tu navegador y no se sube a ningún lado.</div>`
+    : avisos.join("");
+  renderSummary(); renderNext(); renderMallaArea(); renderFaq(); renderEsc();
+}
+
+function renderSummary(){
+  const T = D.total, p = sumarPlan();
+  const faltaCiclos = [1,2,3].reduce((s,n) => s + (D.ciclos[n] ? D.ciclos[n].falta : 0), 0);
+  const faltaMin = Math.max(T.min - T.aprob, faltaCiclos);
+  const pct = Math.round(100 * T.aprob / T.min);
+  const ns = [1,2,3].filter(n => D.ciclos[n]);
+  const tramos = ns.map(n => {
+    const c = D.ciclos[n], f = faltaCiclo(n, p);
+    const partes = [];
+    if (c.comunesFalta) partes.push(`<span class="bad">faltan ${c.comunesFalta} obligatorios</span>`);
+    const cont = [c.pendiente && "lo pendiente", p.c[n] && "tu plan"].filter(Boolean).join(" y ");
+    if (f) partes.push(`<span class="need">faltan ${f}</span>${cont ? " contando " + cont : ""}`);
+    else if (c.falta) partes.push(`<span class="ok">cubierto</span> con lo pendiente${p.c[n] ? " y tu plan" : ""}`);
+    else if (!c.comunesFalta) partes.push(`<span class="ok">✓ completo</span>`);
+    return `<div class="tramo">${bar(c.min, c.aprob, c.pendiente, p.c[n])}
+      <div class="lab"><b>${CICLO[n]}</b><span class="mono">${c.aprob}/${c.min}</span></div><div class="st">${partes.join(" · ")}</div></div>`;
+  }).join("");
+  const mods = Object.entries(D.modulos).map(([k,m]) => {
+    const f = faltaMod(k, p), n = materiasDeModulo(k).aprob.length;
+    const st = m.aprob >= m.min ? `<span class="ok">✓ cubierto</span>` : f ? `<span class="need">faltan ${f} créditos</span>${materiasMinimas(k, f) ? ` · ${materiasTxt(materiasMinimas(k, f))}` : ""}` : `<span class="ok">cubierto</span> con lo pendiente${p.m[k] ? " y tu plan" : ""}`;
+    return `<button type="button" class="mod" data-mod="${k}" aria-label="Ver materias del módulo ${esc(m.nombre)}"><div class="k"><b>${k}</b><span>${m.aprob}/${m.min}</span></div><div class="nm">${esc(m.nombre)}</div>
+      ${bar(m.min, m.aprob, m.pendiente, p.m[k], true)}<div class="st">${st}</div>
+      <div class="cnt"><span>${n} materia${n === 1 ? "" : "s"} aprobada${n === 1 ? "" : "s"}</span><span>Ver detalle ›</span></div></button>`;
+  }).join("");
+  $("#summary").innerHTML = `
+    <div class="card">
+      <div class="hero">
+        <div><div class="eyebrow">Créditos aprobados</div>
+          <div class="big"><span class="mono">${T.aprob}</span><small>de ${T.min} · ${pct}%</small></div></div>
+        <p>Te faltan como mínimo <b>${faltaMin} créditos</b>.${faltaCiclos > T.min - T.aprob ? ` Son más que los ${T.min - T.aprob} hasta 360 porque cada ciclo tiene su propio mínimo y lo que sobra en uno no pasa al siguiente.` : ""}${I_prom()}</p>
+      </div>
+      <div class="ribbon" style="grid-template-columns:${ns.map(n => (D.ciclos[n].min || 1) + "fr").join(" ")}">${tramos}</div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Aprobados</span><span><i style="background:var(--warn)"></i>Examen pendiente (${T.pendiente})</span>${p.cr ? `<span><i style="background:var(--plan)"></i>En tu plan (${p.cr})</span>` : ""}<span><i style="background:var(--ink);width:2px;border-radius:0"></i>Mínimo del ciclo</span></div>
+    </div>
+    <div class="mods">${mods}</div>
+    <div class="foot">Tocá un módulo para ver qué materias lo suman, cuáles podés cursar para completarlo y cómo se cuenta.</div>`;
+}
+function I_prom(){ const p = D.info.promedios || {}; return p.ponderado ? `<br>Promedio ponderado por créditos: <b class="mono">${Number(p.ponderado).toFixed(2)}</b>.` : ""; }
+
+function sugerencias(filtro, max=6){
+  return D.malla.filter(m => (m.estado === "disponible") && filtro(m))
+    .sort((a,b) => (b.mi_ori - a.mi_ori) || (b.ciclo_n - a.ciclo_n) || ((b.cr||0) - (a.cr||0))).slice(0, max);
+}
+const liMateria = m => `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${m.cr ?? "?"} cr · ${CICLO[m.ciclo_n]}${m.mi_ori ? " · tu orientación" : ""}</span></li>`;
+
+function renderNext(){
+  const items = [], p = sumarPlan();
+  const pend = D.ucs.filter(u => u.estado === "pendiente_examen");
+  const emision = parseFecha(D.info.emision);
+  if (pend.length) items.push({k:"todo", t:`Rendir ${pend.length === 1 ? "el examen pendiente" : `${pend.length} exámenes pendientes`}`,
+    s:`${pend.reduce((s,u)=>s+u.cr,0)} créditos sin volver a cursar`,
+    b:`<ul>${pend.map(u => { const viejo = emision && u.fecha_curso && (emision - parseFecha(u.fecha_curso)) / 864e5 > 540;
+      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${u.cr} cr · ${CICLO[u.ciclo_n]} · curso ${u.fecha_curso}</span></li>`; }).join("")}</ul>`});
+  const rep = D.ucs.filter(u => u.estado === "reprobada");
+  const oblig = rep.filter(u => { const m = D.malla.find(x => x.cod === u.cod); return m && m.tipo === "oblig"; });
+  if (oblig.length) items.push({k:"bad", t: D.info.formato === "finales" ? "Obligatorias sin aprobar" : "Recursar obligatorias", s: oblig.map(nombreUC).join(", "),
+    b:`<ul>${oblig.map(u => { const m = D.malla.find(x => x.cod === u.cod);
+      return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${u.reprobaciones} reprobación${u.reprobaciones===1?"":"es"}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
+      <p class="hint">Sin estas no cerrás los créditos obligatorios del ciclo, aunque llegues al total con opcionales.</p>`});
+  const modsFalta = Object.entries(D.modulos).filter(([k]) => faltaMod(k, p) > 0);
+  if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: faltan ${f} créditos${n ? ` (${materiasTxt(n)})` : ""}`; }).join(" · "),
+    b: modsFalta.map(([k,m]) => { const sug = sugerencias(x => x.mod_destino === k);
+      return `<p class="hint"><b>${k} · ${esc(m.nombre)}</b>: tenés ${m.aprob} de ${m.min}${m.pendiente ? ` (+${m.pendiente} con examen pendiente)` : ""}. Algunas que podés cursar y suman acá:</p><ul>${sug.map(liMateria).join("") || `<li class="m">No encontré materias disponibles para este módulo.</li>`}</ul>
+        <p class="hint"><button type="button" class="linkish" data-mod="${k}">Ver todo el detalle de ${k} ›</button></p>`; }).join("")});
+  const tfgOk = D.tfg.every(t => t.ok);
+  const tfgLista = `<ul>${D.tfg.map(t => `<li><span><span class="pill ${t.ok?"p-ok":"p-bad"}">${t.ok?"✓":"✗"}</span> ${esc(t.req)}</span><span class="m mono">${t.valor ?? "–"}</span></li>`).join("")}</ul>`;
+  if (tfgOk) items.push({k:"ok", t:"Anotate al Seminario de Trabajo Final de Grado", s:"Cumplís los 4 requisitos de ingreso",
+    b: tfgLista + `<p class="hint">Son dos seminarios obligatorios de 10 créditos (7.º y 8.º semestre) que cuentan para Graduación.</p>`});
+  if (!items.length) items.push({k:"ok", t:"No tenés pendientes urgentes", s:"Mirá abajo qué materias podés cursar", b:`<p class="hint">Revisá la barra de créditos de arriba para ver cuánto te falta en cada ciclo.</p>`});
+  const firstTodo = items.findIndex(i => i.k === "todo" || i.k === "bad");
+  $("#next").innerHTML = items.map((i, idx) => `<details${idx === firstTodo ? " open" : ""}><summary><span class="dot ${i.k}" aria-hidden="true"></span>
+    <span><span class="t">${esc(i.t)}</span><br><span class="s">${esc(i.s)}</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${i.b}</div></details>`).join("");
+
+  // Requisitos: pastillas de un vistazo, con el detalle plegado.
+  const corto = {"Experiencia de extensión":"Extensión", "Experiencia de investigación":"Investigación", "Práctica preprofesional":"Práctica preprofesional",
+    "Electiva en otro servicio universitario":"Electiva", "Trabajo Final de Grado":"Trabajo Final de Grado"};
+  const pills = D.egreso.map(e => e.ok === true ? `<span class="pill p-ok">✓ ${corto[e.req]}</span>`
+    : e.ok === false ? `<span class="pill p-idle">${corto[e.req]}: pendiente</span>` : `<span class="pill p-warn">? ${corto[e.req]}</span>`);
+  if (!tfgOk) pills.push(`<span class="pill p-idle">Seminario de TFG: ${D.tfg.filter(t=>t.ok).length} de ${D.tfg.length} requisitos</span>`);
+  $("#checks").innerHTML = `<div class="top"><span class="eyebrow">Requisitos para recibirte</span><div class="pills">${pills.join("")}</div></div>
+    <details><summary>Ver detalle de los requisitos ›</summary>
+      <h4>Además de los créditos</h4>
+      <ul>${D.egreso.map(e => `<li><span>${esc(e.req)}</span><span class="m">${e.ok === true ? e.detalle.map(d => esc(titulo(d))).join(" · ") : e.ok === null ? esc(e.detalle[0]) : "Todavía no"}</span></li>`).join("")}</ul>
+      ${tfgOk ? "" : `<h4>Para anotarte al Seminario de TFG</h4>${tfgLista}`}
+    </details>`;
+}
+function parseFecha(s){ if (!s) return null; const [d,m,y] = s.split("/"); return new Date(+y, m-1, +d); }
+
+function seg(el, key, opts){
+  el.innerHTML = opts.map(([v,l]) => `<button type="button" data-v="${v}" aria-pressed="${F[key]===v}">${l}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest("button"); if (!b) return; F[key] = b.dataset.v; store.set("filtros", F);
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderMalla(); };
+}
+
+function renderMallaArea(){
+  const ori = D.info.orientacion;
+  seg($("#fVista"), "vista", [["malla","Malla"],["lista","Lista"]]);
+  seg($("#fMostrar"), "mostrar", [["todo","Todo"],["cursar","Para cursar"],["ori", ori ? "Mi orientación" : "Orientación"]]);
+  $("#keys").innerHTML = [["disponible","Podés cursarla"],["pendiente_examen","Examen pendiente"],["reprobada","A recursar"],["bloqueada","Falta previa o no se dicta"],["aprobada","Aprobada"]]
+    .map(([e,l]) => `<span class="chip mini s-${e}"><span class="ic">${ICONO[e]}</span>${l}</span>`).join("") + `<span class="chip mini plan"><span class="ic">★</span>En tu plan</span>`;
+  renderMalla();
+}
+
+function filtrar(m){
+  if (F.mostrar === "cursar" && !plannable(m)) return false;
+  if (F.mostrar === "ori" && !m.mi_ori && m.tipo !== "oblig") return false;
+  if (F.txt){ const q = normNombre(F.txt); if (!normNombre(m.nombre + " " + m.cod).includes(q)) return false; }
+  return true;
+}
+
+function renderMalla(){
+  const el = $("#malla");
+  $("#fTxt").hidden = false;
+  if (F.vista === "malla"){
+    const ficha = m => {
+      const cls = ["chip", "s-" + m.estado, enPlan(m) ? "plan" : "", filtrar(m) ? "" : "dim"].join(" ");
+      return `<button type="button" class="${cls}" data-cod="${esc(m.cod)}" title="${esc(m.nombre)} · ${EST[m.estado][0]}"><span class="ic" aria-hidden="true">${enPlan(m) ? "★" : ICONO[m.estado]}</span>${m.mi_ori ? `<span class="o">${esc(D.info.orientacion)}</span>` : ""}<span class="nm">${esc(m.nombre)}</span><span class="cr">${m.cr ?? "?"}</span></button>`;
+    };
+    const orden = (a,b) => (b.mi_ori - a.mi_ori) || a.nombre.localeCompare(b.nombre);
+    let html = "";
+    for (const n of [1,2,3]){
+      const sems = n === 1 ? [1,2] : n === 2 ? [3,4,5] : [6,7,8];
+      const c = D.ciclos[n];
+      let cuerpo = "";
+      for (const s of sems){
+        const ob = D.malla.filter(m => m.sem === s && m.tipo === "oblig").sort(orden);
+        const op = D.malla.filter(m => m.sem === s && m.tipo !== "oblig").sort(orden);
+        cuerpo += `<div class="sem"><div class="lbl">${s}.º<small>semestre</small></div><div class="rows">
+          ${ob.length ? `<div class="kind">Obligatorias</div><div class="chips">${ob.map(ficha).join("")}</div>` : ""}
+          ${op.length ? `<div class="kind">Opcionales</div><div class="chips">${op.map(ficha).join("")}</div>` : ""}</div></div>`;
+      }
+      const completo = c && !c.falta && !c.comunesFalta;
+      if (completo){
+        const nAp = D.ucs.filter(u => u.ciclo_n === n && u.estado === "aprobada").length;
+        const abierto = cicloAbierto[n] || !!F.txt;
+        html += `<details class="fold" data-n="${n}"${abierto ? " open" : ""}><summary><h3>${CICLO[n]}</h3><span class="done">✓ Completo</span>
+          <span class="mono" style="color:var(--muted);font-size:13px">${c.aprob}/${c.min} créditos · ${nAp} aprobadas</span><span class="more">${abierto ? "Ocultar" : "Ver"}</span></summary><div class="inner">${cuerpo}</div></details>`;
+      } else {
+        html += `<div class="ciclo-h"><h3>${CICLO[n]}</h3>${c ? `<span class="mono">${c.aprob}/${c.min} créditos</span>` : ""}</div>${cuerpo}`;
+      }
+    }
+    el.innerHTML = html;
+    el.querySelectorAll("details.fold").forEach(d => d.addEventListener("toggle", () => {
+      cicloAbierto[d.dataset.n] = d.open; d.querySelector(".more").textContent = d.open ? "Ocultar" : "Ver"; }));
+  } else {
+    const order = {reprobada:0, tfg:1, disponible:2, pendiente_examen:3, bloqueada:4, no_dicta:5, aprobada:6};
+    const rows = D.malla.filter(filtrar).sort((a,b) => (order[a.estado]-order[b.estado]) || (b.mi_ori - a.mi_ori) || (a.sem - b.sem) || a.nombre.localeCompare(b.nombre));
+    const p = sumarPlan();
+    el.innerHTML = `<div class="list">${rows.length ? rows.map(m => {
+      const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : EST[m.estado];
+      const need = (m.estado === "disponible" && m.mod_destino && faltaMod(m.mod_destino, p) > 0) ? `<span class="tag need">suma a ${m.mod_destino}</span>` : "";
+      const meta = [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.mod_destino, m.faltan.length ? "falta: " + m.faltan.map(f => f.nombre).join(", ") : "", m.nota].filter(Boolean).map(esc).join(" · ");
+      return `<button type="button" class="item" data-cod="${esc(m.cod)}"><span class="nm">${esc(m.nombre)}${m.mi_ori ? `<span class="tag mine">${esc(D.info.orientacion)}</span>` : ""}${need}</span>
+        <span class="side"><span class="pill ${cls}">${lbl}</span><span class="cr">${m.cr ?? "?"} cr</span></span><span class="meta">${meta}</span></button>`;
+    }).join("") : `<div class="empty">No hay materias con esos filtros.</div>`}</div>`;
+  }
+  renderPlanbar();
+}
+
+function renderPlanbar(){
+  const p = sumarPlan(), el = $("#planbar");
+  el.hidden = p.n === 0;
+  if (!p.n) return;
+  const partes = [2,3].filter(n => D.ciclos[n] && D.ciclos[n].falta).map(n => { const f = faltaCiclo(n, p);
+    return `<span class="it">${CICLO[n]}: ${f ? `<b class="bad">faltarían ${f}</b>` : `<b class="ok">cubierto</b>`}</span>`; });
+  Object.keys(D.modulos).filter(k => D.modulos[k].aprob + D.modulos[k].pendiente < D.modulos[k].min).forEach(k => { const f = faltaMod(k, p);
+    partes.push(`<span class="it">${k}: ${f ? `<b class="bad">faltarían ${f}</b>` : `<b class="ok">cubierto</b>`}</span>`); });
+  el.classList.toggle("open", planAbierto);
+  el.innerHTML = `<span class="ttl">Tu plan: ${p.n} materia${p.n>1?"s":""}, ${p.cr} créditos</span>${partes.join("")}<span class="sp"></span>
+    <button type="button" class="btn ghost pb-more" id="planMore" aria-expanded="${planAbierto}">${planAbierto ? "Ocultar detalle" : "Ver detalle"}</button>
+    <button type="button" class="btn ghost" id="planClr">Vaciar</button>`;
+  $("#planMore").onclick = () => { planAbierto = !planAbierto; renderPlanbar(); };
+  $("#planClr").onclick = () => { plan.clear(); store.set("plan", []); renderSummary(); renderNext(); renderMalla(); };
+}
+
+function renderFaq(){
+  const o = D.info.orientacion_nombre;
+  const qs = [
+    ["¿Qué es un crédito y cuántos necesito?", `<p>Cada materia vale una cantidad de créditos (un crédito equivale a unas 15 horas de trabajo, entre clases y estudio). Para recibirte necesitás <b>360 créditos</b>, repartidos de forma que cumplas los mínimos de cada ciclo y de cada módulo.</p>`],
+    ["¿Qué son los ciclos?", `<p>La carrera tiene tres ciclos, y cada uno tiene su propio mínimo: <b>Inicial</b> (semestres 1 y 2, 90 créditos), <b>Profundización</b> (semestres 3 a 5, 135) y <b>Graduación</b> (semestres 6 a 8, 135).</p>
+      <p>Cada ciclo tiene obligatorias y opcionales. Lo que sumes de más en un ciclo cuenta para el total de 360, pero no completa otro ciclo. Por eso esta página te puede decir que te faltan más créditos que la resta 360 menos lo aprobado.</p>`],
+    ["¿Qué son los módulos?", `<p>Son las cinco áreas temáticas de la carrera: Lenguajes y medios (LM), Teoría y análisis (TC), Sociedad, cultura y políticas (SCP), Metodología (M) y Profesional integral (PI). La malla de la FIC pide un mínimo en cada una: 58, 50, 50, 40 y 84 créditos.</p>
+      <p>Cada materia suma a un módulo y a un ciclo a la vez. La escolaridad no muestra el total por módulo: lo calcula esta página, así que confirmalo con Bedelía. Tocá cualquier módulo de arriba para ver qué materias lo suman.</p>`],
+    ["¿Cómo cuenta mi orientación?", `<p>${o ? `Tu orientación es <b>${esc(o)}</b>. ` : ""}Necesitás al menos 16 créditos de opcionales de tu orientación en Profundización y otros 16 en Graduación.</p>
+      <p>Esas opcionales suman al módulo Profesional integral (PI), aunque la malla las ubique en otro. Por ejemplo, una materia de Lenguajes y medios cursada dentro de tu orientación cuenta para PI.</p>`],
+    ["¿Qué es una previa?", `<p>Es una materia que tenés que tener antes de cursar otra. Puede pedirse <b>aprobada</b> (con el resultado final) o solo <b>con el curso aprobado</b>, aunque te falte el examen. En la malla, las materias con una previa que te falta aparecen con ⊘. Tocá una materia para ver sus previas.</p>`],
+    ["¿Qué diferencia hay entre aprobar el curso y aprobar la materia?", `<p>Aprobar el curso te da derecho a rendir el examen. La materia queda aprobada, y suma créditos, cuando tenés el resultado final: por exoneración o rindiendo el examen. Las que tienen el curso aprobado y el examen pendiente aparecen con ◷.</p>
+      <p>Para que la página pueda mostrarlas, bajá de Bedelías la escolaridad con <b>«Resultados Finales e Intermedios»</b>.</p>`],
+    ["¿Qué necesito además de los créditos para recibirme?", `<p>Una experiencia de <b>extensión</b>, una de <b>investigación</b>, una <b>práctica preprofesional</b>, una <b>electiva</b> cursada en otro servicio de la Universidad y el <b>Trabajo Final de Grado</b>. Las materias que acreditan extensión, investigación o práctica suelen figurar en la escolaridad con (EXT), (INV) o (PPP).</p>`],
+    ["¿Cuándo puedo hacer el Seminario de Trabajo Final de Grado?", `<p>Cuando tengas al menos 240 créditos, el Ciclo Inicial completo, 56 de los 68 créditos obligatorios de Profundización y 16 créditos de tu orientación en Profundización. Son dos seminarios de 10 créditos (7.º y 8.º semestre) que cuentan para Graduación.</p>`],
+    ["¿Mis datos se suben a algún lado?", `<p>No. El PDF se lee en tu navegador y lo que ves queda guardado solo en este dispositivo. Con «Borrar mis datos» lo eliminás.</p>`],
+  ];
+  $("#faq").innerHTML = qs.map(([q,a]) => `<details><summary><span class="dot info" aria-hidden="true"></span><span class="t">${q}</span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${a}</div></details>`).join("");
+}
+
+function renderEsc(){
+  const est = {aprobada:["Aprobada","p-ok"], pendiente_examen:["Examen pendiente","p-warn"], reprobada:["Sin aprobar","p-bad"]};
+  let html = `<thead><tr><th>Unidad curricular</th><th>Cr.</th><th>Resultado</th><th>Fecha</th></tr></thead><tbody>`; let ciclo = null;
+  for (const u of D.ucs){
+    if (u.ciclo !== ciclo){ ciclo = u.ciclo; html += `<tr class="grp"><td colspan="4">${esc(titulo(String(ciclo).replace(/^\d - /,"")))}</td></tr>`; }
+    const [l,c] = est[u.estado];
+    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${esc(titulo(u.grupo))} · ${esc(titulo(u.area))}${u.reprobaciones ? ` · ${u.reprobaciones} reprobación${u.reprobaciones>1?"es":""}` : ""}${u.cod ? "" : " · fuera de la malla actual"}</div></td>
+      <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${u.fecha_final || u.fecha_curso || "–"}</td></tr>`;
+  }
+  $("#tEsc").innerHTML = html + "</tbody>";
+}
+
+// ---------- Detalle de módulo ----------
+function abrirModulo(k){
+  const m = D.modulos[k], p = sumarPlan(), L = materiasDeModulo(k);
+  const f0 = Math.max(0, m.min - m.aprob), f = faltaMod(k, p), nMin = materiasMinimas(k, f);
+  const crPlan = L.enElPlan.reduce((s,x)=>s+(x.cr||0),0);
+  let lead;
+  if (m.aprob >= m.min) lead = `Ya cubriste este módulo: tenés <b>${m.aprob} créditos</b> y el mínimo para recibirte es <b>${m.min}</b>. Lo que sumes de más igual cuenta para el total de 360.`;
+  else {
+    lead = `Para recibirte necesitás al menos <b>${m.min} créditos</b> en este módulo. Tenés <b>${m.aprob}</b>, así que te faltan <b>${f0}</b>.`;
+    if (m.pendiente) lead += ` Si aprobás los exámenes pendientes que suman acá (${m.pendiente} créditos), te faltarían ${Math.max(0, f0 - m.pendiente)}.`;
+    if (crPlan) lead += ` Con las materias de tu plan (${crPlan} créditos), ${f ? `te faltarían <b>${f}</b>` : "<b>lo completás</b>"}.`;
+    if (f && nMin) lead += ` Eso es ${materiasTxt(nMin)} más.`;
+  }
+  const ucLi = (u, extra="") => `<li class="uc"><span>${u.cod ? `<button type="button" class="linkish" data-cod="${esc(u.cod)}">${esc(nombreUC(u))}</button>` : esc(nombreUC(u))}</span>
+    <span class="m">${u.cr} cr · ${tipoGrupo(u.grupo)}${u.partes > 1 ? " · figura en dos partes" : ""}${extra}</span></li>`;
+  const mLi = x => `<li class="uc"><span><button type="button" class="linkish" data-cod="${esc(x.cod)}">${esc(x.nombre)}</button></span><span class="m">${x.cr ?? "?"} cr · ${x.sem}.º sem. · ${CICLO[x.ciclo_n]}${x.nota ? " · " + esc(x.nota) : ""}</span></li>`;
+  const sum = arr => arr.reduce((s,x)=>s+(x.cr||0),0);
+  const graduacionFalta = D.ciclos[3] && faltaCiclo(3, p) > 0;
+  $("#detBody").innerHTML = `
+    <div class="hd"><div><h3 id="detTitle">${k} · ${esc(m.nombre)}</h3><div class="code">Módulo · mínimo ${m.min} créditos</div></div>
+      <button type="button" class="x" id="detX" aria-label="Cerrar">×</button></div>
+    <p class="lead">${lead}</p>
+    <div style="margin:12px 0 4px">${bar(m.min, m.aprob, m.pendiente, p.m[k])}</div>
+    <dl class="facts">
+      <div><dt>Aprobados</dt><dd class="mono">${m.aprob}</dd></div>
+      <div><dt>Mínimo</dt><dd class="mono">${m.min}</dd></div>
+      <div><dt>${m.aprob >= m.min ? "Te sobran" : "Te faltan"}</dt><dd class="mono">${Math.abs(m.min - m.aprob)}</dd></div>
+      <div><dt>Materias</dt><dd class="mono">${L.aprob.length}</dd></div>
+    </dl>
+    <h4>Ya suman · ${L.aprob.length} materia${L.aprob.length === 1 ? "" : "s"}, ${sum(L.aprob)} créditos</h4>
+    <ul>${L.aprob.map(u => ucLi(u)).join("") || `<li class="m">Todavía ninguna.</li>`}</ul>
+    ${L.pend.length ? `<h4>Con examen pendiente · ${sum(L.pend)} créditos</h4><ul>${L.pend.map(u => ucLi(u, " · rendí el examen y suma")).join("")}</ul>` : ""}
+    ${L.sin.length ? `<h4>Sin aprobar</h4><ul>${L.sin.map(u => ucLi(u, " · cuando la apruebes, suma")).join("")}</ul>` : ""}
+    ${L.enElPlan.length ? `<h4>En tu plan · ${crPlan} créditos</h4><ul>${L.enElPlan.map(mLi).join("")}</ul>` : ""}
+    ${L.disp.length ? `<h4>${m.aprob >= m.min ? "Otras que podés cursar y suman acá" : "Podés cursar para completarlo"} · ${L.disp.length}</h4>
+      ${m.aprob < m.min && graduacionFalta ? `<p>Ordenadas con las de Graduación primero: además de este módulo, te suman a los créditos que te faltan en ese ciclo.</p>` : ""}
+      <ul>${L.disp.map(mLi).join("")}</ul>` : ""}
+    <div class="box"><b>¿Cómo se cuenta?</b> Cada materia suma al módulo del área en la que aparece en tu escolaridad.
+      Las opcionales de tu orientación${D.info.orientacion_nombre ? ` (${esc(D.info.orientacion_nombre)})` : ""} suman a Profesional integral (PI), aunque la malla las ubique en otro módulo.
+      Bedelía no muestra este total en la escolaridad: es una cuenta de esta página, así que confirmala con ellos.</div>`;
+  $("#detX").onclick = () => $("#det").close();
+  if (!$("#det").open) $("#det").showModal();
+  $("#detBody").scrollTop = 0;
+}
+
+// ---------- Detalle ----------
+function abrir(cod, volverA){
+  const m = D.malla.find(x => x.cod === cod); if (!m) return;
+  const ucs = D.ucs.filter(u => u.cod === cod);
+  const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : EST[m.estado];
+  const oris = m.ori.map(o => PLAN.orientaciones[o]).join(", ") || "Ninguna";
+  const act = {EXT:"extensión", INV:"investigación", PPP:"práctica preprofesional"};
+  $("#detBody").innerHTML = `
+    <div class="hd"><div><h3 id="detTitle">${esc(m.nombre)}</h3><div class="code">${esc(m.cod)} · ${m.tipo === "oblig" ? "obligatoria" : "opcional"}</div></div>
+      <button type="button" class="x" id="detX" aria-label="Cerrar">×</button></div>
+    <div style="margin-top:10px"><span class="pill ${cls}">${lbl}</span></div>
+    <dl class="facts">
+      <div><dt>Créditos</dt><dd class="mono">${m.cr ?? "sin dato"}</dd></div>
+      <div><dt>Semestre</dt><dd>${m.sem}.º · ${CICLO[m.ciclo_n]}</dd></div>
+      <div><dt>Suma a</dt><dd>${esc(m.mod_destino || "sin dato")}${m.mi_ori && m.mod !== "PI" ? " (tu orientación)" : ""}</dd></div>
+      <div><dt>Orientaciones</dt><dd>${esc(oris)}</dd></div>
+    </dl>
+    ${m.prev.length ? `<h4>Previas</h4><ul>${m.prev.map(x => `<li><span class="pill ${x.ok?"p-ok":"p-bad"}">${x.ok?"✓":"✗"}</span> ${esc(x.nombre)} ${PREVIA_TXT[x.tipo]}</li>`).join("")}</ul>` : `<h4>Previas</h4><p>La malla no indica previas.</p>`}
+    ${m.act.length ? `<h4>Acredita</h4><p>${m.act.map(a => act[a]).join(", ")}</p>` : ""}
+    ${m.nota ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(EST[u.estado][0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${u.reprobaciones} reprobación${u.reprobaciones>1?"es":""}` : ""}</li>`).join("")}</ul>` : ""}
+    <div class="cta">${plannable(m) ? `<button type="button" class="btn ${plan.has(m.cod) ? "" : "primary"}" id="detPlan">${plan.has(m.cod) ? "Quitar de mi plan" : "Agregar a mi plan"}</button>` : ""}</div>`;
+  $("#detX").onclick = () => $("#det").close();
+  if (volverA){ const v = document.createElement("button"); v.type = "button"; v.className = "linkish back"; v.textContent = "‹ Volver a " + volverA;
+    v.onclick = () => abrirModulo(volverA); $("#detBody").prepend(v); }
+  const b = $("#detPlan");
+  if (b) b.onclick = () => { plan.has(cod) ? plan.delete(cod) : plan.add(cod); store.set("plan", [...plan]); $("#det").close(); renderSummary(); renderNext(); renderMalla(); };
+  if (!$("#det").open) $("#det").showModal();
+  $("#detBody").scrollTop = 0;
+}
+$("#det").addEventListener("click", e => { if (e.target.id === "det") e.target.close(); });
+document.addEventListener("click", e => {
+  const mo = e.target.closest("[data-mod]");
+  if (mo){ abrirModulo(mo.dataset.mod); return; }
+  const b = e.target.closest("[data-cod]"); if (!b) return;
+  const enModulo = b.closest("dialog") && $("#detTitle") && /^[A-Z]{1,3} · /.test($("#detTitle").textContent) ? $("#detTitle").textContent.split(" · ")[0] : null;
+  if (!b.closest("dialog") || enModulo) abrir(b.dataset.cod, enModulo);
+});
+$("#fTxt").value = F.txt;
+$("#fTxt").addEventListener("input", e => { F.txt = e.target.value; store.set("filtros", F); renderMalla(); });
+
+// ---------- Lectura del PDF ----------
+function cargarScript(src){
+  return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => mal(new Error("No se pudo cargar " + src)); document.head.appendChild(s); });
+}
+let pdfjsListo = null;
+function pdfjs(){
+  if (!pdfjsListo) pdfjsListo = (async () => {
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    await cargarScript(base + "pdf.min.js");
+    await cargarScript(base + "pdf.worker.min.js");   // corre en el hilo principal: no hace falta un worker aparte
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
+    return window.pdfjsLib;
+  })();
+  return pdfjsListo;
+}
+async function leerPDF(file){
+  const msg = $("#msg"); msg.className = "msg"; msg.textContent = "Leyendo tu escolaridad…"; $("#loader").hidden = false;
+  try {
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++){
+      const pg = await doc.getPage(i), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent();
+      pages.push({items: tc.items.filter(it => it.str).map(it => ({str: it.str, x: it.transform[4], top: vp.height - it.transform[5]}))});
+    }
+    const esc = parseEscolaridad(pages);
+    if (!esc.ucs.length || !esc.resumen.length) throw new Error("formato");
+    plan = new Set(); store.set("plan", []);
+    msg.textContent = "";
+    cargar(esc, false);
+    window.scrollTo({top:0, behavior:"smooth"});
+  } catch(e){
+    msg.className = "msg err";
+    msg.textContent = e.message === "formato"
+      ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (Resultados finales e intermedios)."
+      : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.";
+    $("#loader").hidden = false;
+  }
+}
+$("#pdf").addEventListener("change", e => { const f = e.target.files[0]; if (f) leerPDF(f); e.target.value = ""; });
+let dragN = 0;
+addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types||[])].includes("Files")){ dragN++; document.body.classList.add("dragging"); } });
+addEventListener("dragleave", () => { if (--dragN <= 0){ dragN = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); dragN = 0; document.body.classList.remove("dragging");
+  const f = [...(e.dataTransfer?.files||[])].find(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)); if (f) leerPDF(f); });
+
+$("#btnBorrar").onclick = () => { store.del("escolaridad"); store.del("plan"); plan = new Set(); cargar(escolaridadEjemplo(PLAN), true); };
+
+// ---------- Excel ----------
+$("#btnXlsx").onclick = async () => {
+  const msg = $("#msg");
+  try {
+    if (!window.XLSX) await cargarScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+    const X = window.XLSX, wb = X.utils.book_new();
+    const est = {aprobada:"Aprobada", pendiente_examen:"Curso aprobado, examen pendiente", reprobada:"Sin aprobar"};
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.ucs.map(u => ({"Unidad curricular": nombreUC(u), "Nombre en la escolaridad": u.nombre, "Código": u.cod || "", "Créditos": u.cr,
+      "Ciclo": u.ciclo, "Grupo": u.grupo, "Área": u.area, "Estado": est[u.estado], "Fecha curso": u.fecha_curso || "", "Fecha resultado": u.fecha_final || "",
+      "Concepto": u.concepto || "", "Reprobaciones": u.reprobaciones, "Acredita": u.act.join(", ")}))), "Escolaridad");
+    const res = [];
+    for (const n of [1,2,3]){ const c = D.ciclos[n]; if (!c) continue;
+      res.push({"Ciclo": CICLO[n], "Grupo / área": "TOTAL DEL CICLO", "Mínimo": c.min, "Aprobados": c.aprob, "Faltan": c.falta});
+      c.grupos.forEach(g => { res.push({"Ciclo": CICLO[n], "Grupo / área": titulo(g.nombre), "Mínimo": g.min, "Aprobados": g.aprob, "Faltan": Math.max(0, g.min - g.aprob)});
+        g.areas.forEach(a => res.push({"Ciclo": CICLO[n], "Grupo / área": "   " + titulo(a.nombre), "Mínimo": a.min, "Aprobados": a.aprob, "Faltan": Math.max(0, a.min - a.aprob)})); }); }
+    Object.entries(D.modulos).forEach(([k,m]) => res.push({"Ciclo": "Módulo", "Grupo / área": `${k} · ${m.nombre}`, "Mínimo": m.min, "Aprobados": m.aprob, "Faltan": Math.max(0, m.min - m.aprob)}));
+    res.push({"Ciclo": "TOTAL DEL PLAN", "Grupo / área": "", "Mínimo": D.total.min, "Aprobados": D.total.aprob, "Faltan": Math.max(0, D.total.min - D.total.aprob)});
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(res), "Resumen");
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.malla.map(m => ({"Código": m.cod, "Materia": m.nombre, "Créditos": m.cr ?? "", "Módulo": m.mod || "", "Semestre": m.sem,
+      "Tipo": m.tipo === "oblig" ? "Obligatoria" : "Opcional", "Orientaciones": m.ori.join(", "), "Previas": m.prev.map(x => `${x.nombre} (${x.tipo})`).join("; "),
+      "Estado": (enPlan(m) ? "En mi plan" : EST[m.estado][0]), "Observaciones": m.nota || ""}))), "Malla");
+    const data = X.write(wb, {bookType:"xlsx", type:"array"});
+    const nombre = DEMO ? "escolaridad-ejemplo.xlsx" : "mi-escolaridad.xlsx";
+    if (window.claude && window.claude.use){
+      const dl = await window.claude.use("downloads");
+      if (!dl){ msg.className = "msg err"; msg.textContent = "La descarga no está disponible en esta vista."; $("#loader").hidden = false; return; }
+      try { await dl.save({filename: nombre, data}); }
+      catch(err){ if (err && err.code !== "declined"){ msg.className = "msg err"; msg.textContent = "No se pudo guardar el Excel en esta vista. Probá desde un navegador en la computadora."; $("#loader").hidden = false; } }
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+      a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+  } catch(e){ msg.className = "msg err"; msg.textContent = "No se pudo armar el Excel. Revisá la conexión y probá de nuevo."; $("#loader").hidden = false; }
+};
+
+// ---------- Inicio ----------
+$("#mallaFecha").textContent = PLAN.actualizada || "";
+(() => {
+  const guardada = store.get("escolaridad", null);
+  if (guardada && guardada.ucs && guardada.ucs.length){ try { cargar(guardada, false); return; } catch(e){} }
+  cargar(escolaridadEjemplo(PLAN), true);
+})();
+</script>
+
+</body>
+</html>
