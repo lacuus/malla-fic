@@ -377,7 +377,7 @@ footer a{color:var(--accent)}
   <footer>
     <div>Malla: <a href="https://mallas-curriculares.fic.edu.uy/index.php/licenciatura-en-comunicacion/" target="_blank" rel="noopener">mallas-curriculares.fic.edu.uy</a>, actualizada el <span id="mallaFecha"></span>. Previas, créditos y mínimos por módulo salen de ahí y de tu PDF.</div>
     <div>No es un documento oficial. Ante cualquier duda, manda lo que diga Bedelía de la FIC.</div>
-    <div>Tu PDF se lee en este navegador y no se sube a ningún servidor. Lo que cargues queda guardado solo en este dispositivo hasta que toques «Borrar mis datos».</div>
+    <div>Tu PDF se lee en este navegador y no se sube a ningún servidor. Lo que cargues queda guardado solo en este dispositivo hasta que toques «Borrar mis datos». Contamos visitas y acciones de forma anónima, sin cookies ni datos de tu escolaridad.</div>
   </footer>
 </div>
 
@@ -734,6 +734,20 @@ function urlReporte(parte){
   return FORM + "?" + q.toString();
 }
 const linkReporte = (texto, parte) => `<a href="#" target="_blank" rel="noopener" data-reporte="${esc(parte || "")}">${texto}</a>`;
+// ---------- Estadísticas (GoatCounter: anónimo, sin cookies) ----------
+// Solo en el sitio público, para no contar pruebas locales ni la vista dentro de Claude.
+const SITIO_PUBLICO = location.hostname === "lacuus.github.io";
+if (SITIO_PUBLICO){
+  window.goatcounter = {path: location.pathname};
+  const gc = document.createElement("script");
+  gc.async = true; gc.src = "https://gc.zgo.at/count.js";
+  gc.setAttribute("data-goatcounter", "https://lacus.goatcounter.com/count");
+  document.head.appendChild(gc);
+}
+/** Cuenta una acción (nunca con datos de la escolaridad). */
+function contar(nombre, titulo){
+  try { if (SITIO_PUBLICO && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: nombre, title: titulo || nombre, event: true}); } catch(e){}
+}
 const linkBedelia = texto => `<a href="${BEDELIA}" target="_blank" rel="noopener">${texto}</a>`;
 const EST = {
   aprobada:["✓ Aprobada","p-done"], pendiente_examen:["Examen pendiente","p-warn"], reprobada:["A recursar","p-bad"],
@@ -1013,7 +1027,8 @@ function renderFaq(){
       <p>Para que la página pueda mostrarlas, bajá de Bedelías la escolaridad con <b>«Resultados Finales e Intermedios»</b>.</p>`],
     ["¿Qué necesito además de los créditos para recibirme?", `<p>Una experiencia de <b>extensión</b>, una de <b>investigación</b>, una <b>práctica preprofesional</b>, una <b>electiva</b> cursada en otro servicio de la Universidad y el <b>Trabajo Final de Grado</b>. Las materias que acreditan extensión, investigación o práctica suelen figurar en la escolaridad con (EXT), (INV) o (PPP).</p>`],
     ["¿Cuándo puedo hacer el Seminario de Trabajo Final de Grado?", `<p>Cuando tengas al menos 240 créditos, el Ciclo Inicial completo, 56 de los 68 créditos obligatorios de Profundización y 16 créditos de tu orientación en Profundización. Son dos seminarios de 10 créditos (7.º y 8.º semestre) que cuentan para Graduación.</p>`],
-    ["¿Mis datos se suben a algún lado?", `<p>No. El PDF se lee en tu navegador y lo que ves queda guardado solo en este dispositivo. Con «Borrar mis datos» lo eliminás.</p>`],
+    ["¿Mis datos se suben a algún lado?", `<p>No. El PDF se lee en tu navegador y lo que ves queda guardado solo en este dispositivo. Con «Borrar mis datos» lo eliminás.</p>
+      <p>Lo único que se cuenta, de forma anónima y sin cookies, es cuántas personas entran y qué acciones usan (por ejemplo, «se cargó un PDF» o «se descargó el Excel»). Nunca tu nombre, tus notas ni el contenido de tu escolaridad.</p>`],
   ];
   $("#faq").innerHTML = qs.map(([q,a]) => `<details><summary><span class="dot info" aria-hidden="true"></span><span class="t">${q}</span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${a}</div></details>`).join("");
 }
@@ -1108,7 +1123,9 @@ function abrir(cod, volverA){
 $("#det").addEventListener("click", e => { if (e.target.id === "det") e.target.close(); });
 document.addEventListener("click", e => {
   const r = e.target.closest("#btnReportar, [data-reporte]");
-  if (r) r.href = urlReporte(r.dataset.reporte || "");
+  if (r){ r.href = urlReporte(r.dataset.reporte || ""); contar("reportar-error", "Tocó Reportar un error"); }
+  const b = e.target.closest('a[href^="https://fic.edu.uy/bedelia"]');
+  if (b) contar("consultar-bedelia", "Tocó Consultar a Bedelía");
 }, true);
 document.addEventListener("click", e => {
   const mo = e.target.closest("[data-mod]");
@@ -1154,9 +1171,11 @@ async function leerPDF(file){
     plan = new Set(); store.set("plan", []);
     msg.textContent = "";
     cargar(esc, false);
+    contar("pdf-cargado-" + (esc.info.formato || "desconocido"), "PDF cargado (" + (esc.info.formato || "?") + ")");
     window.scrollTo({top:0, behavior:"smooth"});
   } catch(e){
     if (e.message !== "formato") ULTIMO_ERROR = "no pudo leer el PDF: " + String(e && e.message || e).slice(0, 160);
+    contar(e.message === "formato" ? "pdf-error-sin-materias" : "pdf-error-lectura", e.message === "formato" ? "PDF sin materias reconocidas" : "PDF que no se pudo leer");
     msg.className = "msg err";
     msg.innerHTML = (e.message === "formato"
       ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (mejor «Resultados Finales e Intermedios»)."
@@ -1197,6 +1216,7 @@ $("#btnXlsx").onclick = async () => {
       "Tipo": m.tipo === "oblig" ? "Obligatoria" : "Opcional", "Orientaciones": m.ori.join(", "), "Previas": m.prev.map(x => `${x.nombre} (${x.tipo})`).join("; "),
       "Estado": (enPlan(m) ? "En mi plan" : EST[m.estado][0]), "Observaciones": m.nota || ""}))), "Malla");
     const data = X.write(wb, {bookType:"xlsx", type:"array"});
+    contar("excel", "Descargó el Excel");
     const nombre = DEMO ? "escolaridad-ejemplo.xlsx" : "mi-escolaridad.xlsx";
     if (window.claude && window.claude.use){
       const dl = await window.claude.use("downloads");
@@ -1214,7 +1234,7 @@ $("#btnXlsx").onclick = async () => {
 $("#mallaFecha").textContent = PLAN.actualizada || "";
 (() => {
   const guardada = store.get("escolaridad", null);
-  if (guardada && guardada.ucs && guardada.ucs.length){ try { cargar(guardada, false); return; } catch(e){} }
+  if (guardada && guardada.ucs && guardada.ucs.length){ try { cargar(guardada, false); contar("vuelve-con-datos", "Volvió con su escolaridad guardada"); return; } catch(e){} }
   cargar(escolaridadEjemplo(PLAN), true);
 })();
 </script>
