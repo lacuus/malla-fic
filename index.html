@@ -278,6 +278,16 @@ td.n{text-align:right;font-family:var(--f-mono);font-size:13px}
 tr.grp td{background:var(--sunk);font-weight:600;font-size:13px}
 td .m{font-size:12px;color:var(--muted)}
 
+/* Ayuda */
+.help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.help{grid-template-columns:1fr}}
+.help .card{display:flex;flex-direction:column;gap:8px}
+.help h3{font-size:17px}
+.help p{margin:0;color:var(--muted);font-size:14px}
+.help .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.help .mail{font-family:var(--f-mono);font-size:13px;color:var(--muted);user-select:all}
+a.btn{text-decoration:none}
+.msg a{color:inherit;font-weight:600}
 footer{margin-top:40px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:80ch}
 footer a{color:var(--accent)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -341,6 +351,27 @@ footer a{color:var(--accent)}
       <summary>Tu escolaridad completa</summary>
       <div class="tblwrap"><table id="tEsc"></table></div>
     </details>
+  </section>
+
+  <section class="block" id="ayuda">
+    <div class="block-head"><h2>Ayuda</h2></div>
+    <div class="help">
+      <div class="card">
+        <h3>¿Dudas sobre tu carrera?</h3>
+        <p>Créditos, previas, electivas, cursos vencidos o algo de tu escolaridad: eso lo responde Bedelía de la FIC. Ahí también podés agendar una consulta.</p>
+        <div class="row">
+          <a class="btn" href="https://fic.edu.uy/bedelia" target="_blank" rel="noopener">Consultar a Bedelía</a>
+          <span class="mail">bedelia@fic.edu.uy</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>¿La página no funcionó bien?</h3>
+        <p>Si no leyó tu PDF, mostró algo raro o tenés una idea para mejorarla, contanos. Es anónimo y se completa en un minuto.</p>
+        <div class="row">
+          <a class="btn" id="btnReportar" href="#" target="_blank" rel="noopener">Reportar un error</a>
+        </div>
+      </div>
+    </div>
   </section>
 
   <footer>
@@ -673,6 +704,37 @@ const store = {
   del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
 };
 const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
+const VERSION = "2026-12-02";
+const BEDELIA = "https://fic.edu.uy/bedelia";
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
+const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
+let ULTIMO_ERROR = null;
+function navegador(){
+  const ua = navigator.userAgent || "";
+  const so = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "otro";
+  const nav = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "otro";
+  return so + "/" + nav + (window.claude ? "/claude" : "");
+}
+/** Datos para entender un error, sin nada personal (ni nombre, ni cédula, ni notas). */
+function datosTecnicos(){
+  const d = ["v" + VERSION];
+  if (ULTIMO_ERROR) d.push("error: " + ULTIMO_ERROR);
+  if (D){
+    d.push(DEMO ? "viendo el ejemplo" : "formato: " + (D.info.formato || "?"), "orientación: " + (D.info.orientacion || "?"), "materias: " + D.ucs.length);
+    if (!DEMO && D.fuera_de_malla.length) d.push("fuera de malla: " + D.fuera_de_malla.slice(0, 6).join(" / "));
+  }
+  d.push(navegador());
+  return d.join(" · ").slice(0, 900);
+}
+function urlReporte(parte){
+  const q = new URLSearchParams({usp:"pp_url"});
+  q.set(FORM_CAMPOS.datos, datosTecnicos());
+  q.set(FORM_CAMPOS.dispositivo, angosta ? "Celular" : "Computadora");
+  if (parte) q.set(FORM_CAMPOS.parte, parte);
+  return FORM + "?" + q.toString();
+}
+const linkReporte = (texto, parte) => `<a href="#" target="_blank" rel="noopener" data-reporte="${esc(parte || "")}">${texto}</a>`;
+const linkBedelia = texto => `<a href="${BEDELIA}" target="_blank" rel="noopener">${texto}</a>`;
 const EST = {
   aprobada:["✓ Aprobada","p-done"], pendiente_examen:["Examen pendiente","p-warn"], reprobada:["A recursar","p-bad"],
   disponible:["Podés cursarla","p-acc"], tfg:["Seminario TFG","p-acc"], bloqueada:["Te falta una previa","p-idle"], no_dicta:["No se dicta","p-idle"],
@@ -728,6 +790,7 @@ function materiasMinimas(k, f){
   return s >= f ? n : null;
 }
 const tipoGrupo = g => { g = String(g || ""); return g.startsWith("COMUNES") ? "obligatoria" : /^(GEN|OPCIONALES)/.test(g) ? "opcional" : "opcional de tu orientación"; };
+const faltanCr = f => f === 1 ? "falta 1 crédito" : `faltan ${f} créditos`;
 const materiasTxt = n => n == null ? "" : n === 1 ? "al menos 1 materia" : `al menos ${n} materias`;
 
 function bar(min, a, p=0, q=0, thin=false){
@@ -779,7 +842,7 @@ function renderSummary(){
   }).join("");
   const mods = Object.entries(D.modulos).map(([k,m]) => {
     const f = faltaMod(k, p), n = materiasDeModulo(k).aprob.length;
-    const st = m.aprob >= m.min ? `<span class="ok">✓ cubierto</span>` : f ? `<span class="need">faltan ${f} créditos</span>${materiasMinimas(k, f) ? ` · ${materiasTxt(materiasMinimas(k, f))}` : ""}` : `<span class="ok">cubierto</span> con lo pendiente${p.m[k] ? " y tu plan" : ""}`;
+    const st = m.aprob >= m.min ? `<span class="ok">✓ cubierto</span>` : f ? `<span class="need">${faltanCr(f)}</span>${materiasMinimas(k, f) ? ` · ${materiasTxt(materiasMinimas(k, f))}` : ""}` : `<span class="ok">cubierto</span> con lo pendiente${p.m[k] ? " y tu plan" : ""}`;
     return `<button type="button" class="mod" data-mod="${k}" aria-label="Ver materias del módulo ${esc(m.nombre)}"><div class="k"><b>${k}</b><span>${m.aprob}/${m.min}</span></div><div class="nm">${esc(m.nombre)}</div>
       ${bar(m.min, m.aprob, m.pendiente, p.m[k], true)}<div class="st">${st}</div>
       <div class="cnt"><span>${n} materia${n === 1 ? "" : "s"} aprobada${n === 1 ? "" : "s"}</span><span>Ver detalle ›</span></div></button>`;
@@ -820,7 +883,7 @@ function renderNext(){
       return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${u.reprobaciones} reprobación${u.reprobaciones===1?"":"es"}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
       <p class="hint">Sin estas no cerrás los créditos obligatorios del ciclo, aunque llegues al total con opcionales.</p>`});
   const modsFalta = Object.entries(D.modulos).filter(([k]) => faltaMod(k, p) > 0);
-  if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: faltan ${f} créditos${n ? ` (${materiasTxt(n)})` : ""}`; }).join(" · "),
+  if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: ${faltanCr(f)}${n ? ` (${materiasTxt(n)})` : ""}`; }).join(" · "),
     b: modsFalta.map(([k,m]) => { const sug = sugerencias(x => x.mod_destino === k);
       return `<p class="hint"><b>${k} · ${esc(m.nombre)}</b>: tenés ${m.aprob} de ${m.min}${m.pendiente ? ` (+${m.pendiente} con examen pendiente)` : ""}. Algunas que podés cursar y suman acá:</p><ul>${sug.map(liMateria).join("") || `<li class="m">No encontré materias disponibles para este módulo.</li>`}</ul>
         <p class="hint"><button type="button" class="linkish" data-mod="${k}">Ver todo el detalle de ${k} ›</button></p>`; }).join("")});
@@ -842,7 +905,7 @@ function renderNext(){
   $("#checks").innerHTML = `<div class="top"><span class="eyebrow">Requisitos para recibirte</span><div class="pills">${pills.join("")}</div></div>
     <details><summary>Ver detalle de los requisitos ›</summary>
       <h4>Además de los créditos</h4>
-      <ul>${D.egreso.map(e => `<li><span>${esc(e.req)}</span><span class="m">${e.ok === true ? e.detalle.map(d => esc(titulo(d))).join(" · ") : e.ok === null ? esc(e.detalle[0]) : "Todavía no"}</span></li>`).join("")}</ul>
+      <ul>${D.egreso.map(e => `<li><span>${esc(e.req)}</span><span class="m">${e.ok === true ? e.detalle.map(d => esc(titulo(d))).join(" · ") : e.ok === null ? esc(e.detalle[0]) + " " + linkBedelia("Consultar a Bedelía ›") : "Todavía no"}</span></li>`).join("")}</ul>
       ${tfgOk ? "" : `<h4>Para anotarte al Seminario de TFG</h4>${tfgLista}`}
     </details>`;
 }
@@ -1006,7 +1069,7 @@ function abrirModulo(k){
       <ul>${L.disp.map(mLi).join("")}</ul>` : ""}
     <div class="box"><b>¿Cómo se cuenta?</b> Cada materia suma al módulo del área en la que aparece en tu escolaridad.
       Las opcionales de tu orientación${D.info.orientacion_nombre ? ` (${esc(D.info.orientacion_nombre)})` : ""} suman a Profesional integral (PI), aunque la malla las ubique en otro módulo.
-      Bedelía no muestra este total en la escolaridad: es una cuenta de esta página, así que confirmala con ellos.</div>`;
+      Bedelía no muestra este total en la escolaridad: es una cuenta de esta página, así que ${linkBedelia("confirmala con Bedelía")}.</div>`;
   $("#detX").onclick = () => $("#det").close();
   if (!$("#det").open) $("#det").showModal();
   $("#detBody").scrollTop = 0;
@@ -1044,6 +1107,10 @@ function abrir(cod, volverA){
 }
 $("#det").addEventListener("click", e => { if (e.target.id === "det") e.target.close(); });
 document.addEventListener("click", e => {
+  const r = e.target.closest("#btnReportar, [data-reporte]");
+  if (r) r.href = urlReporte(r.dataset.reporte || "");
+}, true);
+document.addEventListener("click", e => {
   const mo = e.target.closest("[data-mod]");
   if (mo){ abrirModulo(mo.dataset.mod); return; }
   const b = e.target.closest("[data-cod]"); if (!b) return;
@@ -1079,16 +1146,22 @@ async function leerPDF(file){
       pages.push({items: tc.items.filter(it => it.str).map(it => ({str: it.str, x: it.transform[4], top: vp.height - it.transform[5]}))});
     }
     const esc = parseEscolaridad(pages);
-    if (!esc.ucs.length || !esc.resumen.length) throw new Error("formato");
+    if (!esc.ucs.length || !esc.resumen.length){
+      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, materias ${esc.ucs.length}, filas de resumen ${esc.resumen.length}, formato ${esc.info.formato}, carrera ${esc.info.carrera || "?"})`;
+      throw new Error("formato");
+    }
+    ULTIMO_ERROR = null;
     plan = new Set(); store.set("plan", []);
     msg.textContent = "";
     cargar(esc, false);
     window.scrollTo({top:0, behavior:"smooth"});
   } catch(e){
+    if (e.message !== "formato") ULTIMO_ERROR = "no pudo leer el PDF: " + String(e && e.message || e).slice(0, 160);
     msg.className = "msg err";
-    msg.textContent = e.message === "formato"
-      ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (Resultados finales e intermedios)."
-      : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.";
+    msg.innerHTML = (e.message === "formato"
+      ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (mejor «Resultados Finales e Intermedios»)."
+      : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.")
+      + " Si es el PDF correcto, " + linkReporte("avisanos que no funcionó", "Al cargar el PDF") + ".";
     $("#loader").hidden = false;
   }
 }
