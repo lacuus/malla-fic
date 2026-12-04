@@ -410,9 +410,10 @@ footer a{color:var(--accent)}
       </div>
       <div class="card">
         <h3>¿La página no funcionó bien?</h3>
-        <p>Si no leyó tu PDF, mostró algo raro o tenés una idea para mejorarla, contanos. Es anónimo y se completa en un minuto.</p>
+        <p><b>Si no leyó bien tu PDF</b>, contame en el primero: podés adjuntar el PDF si querés (pide iniciar sesión con Google). <b>Para cualquier otro error o una idea</b>, usá el segundo: es anónimo y se completa en un minuto.</p>
         <div class="row">
-          <a class="btn" id="btnReportar" href="#" target="_blank" rel="noopener">Reportar un error<span class="vh"> (se abre en otra pestaña)</span></a>
+          <a class="btn" id="btnReportarPDF" href="#" target="_blank" rel="noopener">No se leyó bien mi PDF<span class="vh"> (se abre en otra pestaña)</span></a>
+          <a class="btn" id="btnReportar" href="#" target="_blank" rel="noopener">Error o sugerencia<span class="vh"> (se abre en otra pestaña)</span></a>
         </div>
       </div>
     </div>
@@ -423,7 +424,7 @@ footer a{color:var(--accent)}
   <footer>
     <div>Malla: <a href="https://mallas-curriculares.fic.edu.uy/index.php/licenciatura-en-comunicacion/" target="_blank" rel="noopener">mallas-curriculares.fic.edu.uy<span class="vh"> (se abre en otra pestaña)</span></a>, actualizada el <span id="mallaFecha"></span>. Previas, créditos y mínimos por módulo salen de ahí y de tu PDF.</div>
     <div>No es un documento oficial. Ante cualquier duda, manda lo que diga Bedelía de la FIC.</div>
-    <div>Tu PDF se lee en este navegador y no se sube a ningún servidor. Lo que cargues queda guardado solo en este dispositivo hasta que toques «Borrar mis datos». Contamos visitas y acciones de forma anónima, sin cookies ni datos de tu escolaridad.</div>
+    <div>Tu PDF se lee en este navegador y no se sube a ningún servidor. Lo que cargues queda guardado solo en este dispositivo hasta que toques «Borrar mis datos». Cuento visitas y acciones de forma anónima, sin cookies ni datos de tu escolaridad.</div>
   </footer>
 </div>
 
@@ -871,7 +872,7 @@ function analizar(esc, plan, oriElegida){
   });
   const tfgSugeridas = (OD && OD.sugerida_antes_seminario || []).map(c => ({nombre: porCod[c].nombre, ok: estadoCod[c] === "aprobada"}));
   const avisos = [];
-  if (esc.diag && esc.diag.validacion && esc.diag.validacion !== "ok") avisos.push("Puede que algunos datos no se hayan leído bien: lo que encontramos no suma lo mismo que el resumen de avance de tu escolaridad. Revisá que las materias coincidan y, si ves algo raro, reportalo desde Ayuda.");
+  if (esc.diag && esc.diag.validacion && esc.diag.validacion !== "ok") avisos.push("Puede que algunos datos no se hayan leído bien: lo que leí no suma lo mismo que el resumen de avance de tu escolaridad. Revisá que las materias coincidan con tu escolaridad.");
   if (info.formato === "finales") avisos.push("Este PDF es la versión «Resultados Finales»: no distingue un curso aprobado con examen pendiente de una materia reprobada. Para verlo bien, bajá la escolaridad con «Resultados Finales e Intermedios».");
   if (info.carrera && !/COMUNICACI/.test(info.carrera)) avisos.push("Este PDF no parece de la Licenciatura en Comunicación. La malla y las previas de esta página son de Comunicación (plan 2019).");
   const anioIng = info.ingreso ? +info.ingreso.slice(-4) : null;
@@ -971,6 +972,8 @@ const VERSION = "2026-12-04";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
+const FORM_PDF = "https://docs.google.com/forms/d/e/1FAIpQLSfutkvaLV9vwD_hU8CUrabo_pbuVnYErF0Q8TvDuNKuIjEa9A/viewform";
+const FORM_PDF_DATOS = "entry.1472375451";   // pregunta «Datos técnicos» del formulario del PDF
 let ULTIMO_ERROR = null, ULTIMO_PDF = null;
 function navegador(){
   const ua = navigator.userAgent || "";
@@ -999,6 +1002,13 @@ function urlReporte(parte){
   if (parte) q.set(FORM_CAMPOS.parte, parte);
   return FORM + "?" + q.toString();
 }
+function urlReportePDF(){
+  if (!FORM_PDF_DATOS) return FORM_PDF;
+  const q = new URLSearchParams({usp:"pp_url"});
+  q.set(FORM_PDF_DATOS, datosTecnicos());
+  return FORM_PDF + "?" + q.toString();
+}
+const linkReportePDF = texto => `<a href="${FORM_PDF}" target="_blank" rel="noopener" data-reporte-pdf>${texto}<span class="vh"> (se abre en otra pestaña)</span></a>`;
 const linkReporte = (texto, parte) => `<a href="#" target="_blank" rel="noopener" data-reporte="${esc(parte || "")}">${texto}<span class="vh"> (se abre en otra pestaña)</span></a>`;
 // ---------- Estadísticas (GoatCounter: anónimo, sin cookies) ----------
 // Solo en el sitio público, para no contar pruebas locales ni la vista dentro de Claude.
@@ -1091,6 +1101,7 @@ function render(){
   const em = parseFecha(I.emision), dias = em ? Math.floor((Date.now() - em) / 864e5) : 0;
   const vieja = !DEMO && dias > 30;
   const avisos = [...D.avisos.map(a => `<p><b>${esc(a)}</b></p>`)];
+  if (!DEMO && ESC && ESC.diag && ESC.diag.validacion && ESC.diag.validacion !== "ok") avisos.push(`<p>Si algo no coincide, ${linkReportePDF("avisame acá")} y, si querés, adjuntá el PDF.</p>`);
   if (vieja) avisos.unshift(`<p><b>Tu escolaridad es del ${esc(I.emision)} (hace ${dias < 60 ? dias + " días" : Math.round(dias / 30) + " meses"}).</b> Si aprobaste algo después, bajala de nuevo de Bedelías y cargala acá para ver tu avance actualizado.</p>`);
   $("#loader").hidden = !DEMO && !avisos.length;
   $("#loader").classList.toggle("demo", DEMO);
@@ -1430,8 +1441,10 @@ function abrir(cod, volverA){
 }
 $("#det").addEventListener("click", e => { if (e.target.id === "det") e.target.close(); });
 document.addEventListener("click", e => {
+  const rp = e.target.closest("#btnReportarPDF, [data-reporte-pdf]");
+  if (rp){ rp.href = urlReportePDF(); contar("reportar-pdf", "Tocó No se leyó bien mi PDF"); }
   const r = e.target.closest("#btnReportar, [data-reporte]");
-  if (r){ r.href = urlReporte(r.dataset.reporte || ""); contar("reportar-error", "Tocó Reportar un error"); }
+  if (r){ r.href = urlReporte(r.dataset.reporte || ""); contar("reportar-error", "Tocó Error o sugerencia"); }
   const b = e.target.closest('a[href^="https://fic.edu.uy/bedelia"]');
   if (b) contar("consultar-bedelia", "Tocó Consultar a Bedelía");
 }, true);
@@ -1502,7 +1515,7 @@ async function leerPDF(file){
       ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (mejor «Resultados Finales e Intermedios»)."
       : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.")
       + (ULTIMO_PDF && ULTIMO_PDF.pareceEscolaridad && /^reexportado/.test(ULTIMO_PDF.origen || "") ? " Este archivo no es el original de Bedelías: se volvió a guardar con otro programa. Si podés, bajalo de nuevo directo desde Bedelías y subilo sin abrirlo ni guardarlo antes." : "")
-      + " Si es el PDF correcto, " + linkReporte("avisanos que no funcionó", "Al cargar el PDF") + ".";
+      + " Si es el PDF correcto, " + linkReportePDF("avisame que no se pudo leer") + ".";
     $("#loader").hidden = false;
   }
 }
