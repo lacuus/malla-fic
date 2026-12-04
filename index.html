@@ -483,8 +483,8 @@ function parseResumenPagina(lineas, resumen, cicloRes){
   for (const l of lineas){
     const top = l.reduce((s,c)=>s+c.top,0)/l.length;
     const txt = l.map(c=>c.str.trim()).join(" ");
-    if (/M[ií]nimos:/.test(txt)){
-      const mm = txt.match(/M[ií]nimos:\s*(\d+)/), ma = txt.match(/Aprobados:\s*(\d+)/);
+    if (/M[ií]?nimos:/.test(txt)){
+      const mm = txt.match(/M[ií]?nimos:\s*(\d+)/), ma = txt.match(/Aprobados:\s*(\d+)/);
       filas.push({y:top, min: mm ? +mm[1] : 0, aprob: ma ? +ma[1] : 0,
         plan: /TOTAL DEL PLAN/.test(txt), total: /TOTAL:/.test(txt) && !/TOTAL DEL PLAN/.test(txt), partes:[]});
     }
@@ -512,8 +512,8 @@ function parseResumenPagina(lineas, resumen, cicloRes){
   return cicloRes;
 }
 
-/** pages: [{items:[{str, x, top}]}] con x desde la izquierda y top desde arriba, en puntos PDF. */
-function parseEscolaridad(pages){
+/** Lector por posiciones: usa en qué columna está cada texto (probado con los PDF originales de Bedelías). */
+function parsePosiciones(pages){
   const ucs = [], resumen = [], texto = [];
   let ciclo = null, grupo = null, area = null, modo = "tabla", uc = null, cicloRes = null;
   // Hay dos variantes del reporte: "Resultados Finales e Intermedios" (con columna Actividad: Curso/Examen)
@@ -527,7 +527,7 @@ function parseEscolaridad(pages){
       texto.push(txt);
       // Diagnóstico: se cuenta en todo el PDF, haya o no empezado la tabla.
       if (/^\d - CICLO/.test(sinTildes(txt))) diag.ciclos++;
-      if (/M[ií]nimos:/.test(txt)) diag.lineasMinimos++;
+      if (/M[ií]?nimos:/.test(txt)) diag.lineasMinimos++;
       if (l.some(c => c.str.trim() === "Créd.")) diag.encabezados++;
       if (estado === "antes"){
         // Lo habitual: la tabla empieza después de «Tipo de inscripción». Si esa línea no aparece,
@@ -575,15 +575,182 @@ function parseEscolaridad(pages){
     }
     if (res.length) cicloRes = parseResumenPagina(res, resumen, cicloRes);
   }
-  const t = texto.join("\n");
-  const info = {formato: intermedios ? "intermedios" : "finales"};
+  return {ucs, resumen, info: leerInfo(texto.join("\n"), intermedios), diag};
+}
+
+/** Datos del encabezado y del pie: se leen del texto, sin depender de la tabla. */
+function leerInfo(t, intermedios){
+  // El formato se reconoce por el título de la página; si no aparece, por la columna «Actividad».
+  const info = {formato: /Resultados Finales e Intermedios/i.test(t) ? "intermedios" : /Resultados Finales/i.test(t) ? "finales" : (intermedios ? "intermedios" : "finales")};
   let m = t.match(/(LICENCIATURA[^\n]*?)\s+(\d{4})\s+(\d{2}\/\d{2}\/\d{4})/);
+  if (!m){ const c = t.match(/(LICENCIATURA EN [A-ZÁÉÍÓÚÑ .]+?(?:V\.\d{4})?)(?=\s|$)/); const f = c && t.slice(c.index).match(/\d{2}\/\d{2}\/\d{4}/); m = c ? [null, c[1], null, f ? f[0] : null] : null; }
   info.carrera = m ? m[1].trim() : null; info.ingreso = m ? m[3] : null;
   m = t.match(/PERFIL - ([^\n]+?)\s+\d{2}\/\d{2}\/\d{4}/); info.perfil = m ? m[1].trim() : null;
   m = t.match(/EMISIÓN\s+(\d{2}\/\d{2}\/\d{4})/); info.emision = m ? m[1] : null;
   const num = re => { const r = t.match(re); return r ? parseFloat(r[1]) : null; };
-  info.promedios = {aprobaciones: num(/APROBACIONES\*:\s*([\d.]+)/), ponderado: num(/PONDERADO POR CRÉDITOS\*:\s*([\d.]+)/), general: num(/GENERAL\*\*:\s*([\d.]+)/)};
-  return {ucs, resumen, info, diag};
+  info.promedios = {aprobaciones: num(/APROBACIONES\*:\s*([\d.]+)/), ponderado: num(/PONDERADO POR CR[ÉE]DITOS\*:\s*([\d.]+)/), general: num(/GENERAL\*\*:\s*([\d.]+)/)};
+  return info;
+}
+
+/** Lector por contenido: reconoce cada renglón por su forma («NOMBRE créditos Curso 0 0 fecha concepto»),
+ *  sin importar márgenes, escala ni si las celdas vienen juntas o partidas. Se usa si el de posiciones no encuentra materias. */
+function parseTexto(pages){
+  const F = String.raw`(\d{2}/\d{2}/\d{4}|\*{3,})`;
+  const RX = {
+    cursoA:   new RegExp(String.raw`^(.+?)\s+(\d{1,2})\s+(Curso|Examen)\s+(\d+)\s+(\d+)\s+${F}\s*(.*)$`),
+    credA:    new RegExp(String.raw`^(\d{1,2})\s+(Curso|Examen)\s+(\d+)\s+(\d+)\s+${F}\s*(.*)$`),
+    cursoFin: new RegExp(String.raw`^(.+?)\s+(\d{1,2})\s+Resultado Final:\s*(?:(\d+)\s+)?${F}\s*(.*)$`),
+    activ:    new RegExp(String.raw`^(Curso|Examen)\s+(\d+)\s+(\d+)\s+${F}\s*(.*)$`),
+    final:    new RegExp(String.raw`^Resultado Final:\s*(?:(\d+)\s+)?${F}\s*(.*)$`),
+    cursoB:   new RegExp(String.raw`^(.+?)\s+(\d{1,2})\s+(\d+)\s+${F}\s*(.*)$`),
+    credB:    new RegExp(String.raw`^(\d{1,2})\s+(\d+)\s+${F}\s*(.*)$`),
+  };
+  const norm = t => sinTildes(t).toUpperCase().replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").trim();
+  const esGrupo = t => /^(COMUNES|.*OPCIONALES-LIBRES)$/.test(norm(t));
+  const AREAS = ["LENGUAJES Y MEDIOS","METODOLOGIA","PROFESIONAL INTEGRAL","SOCIEDAD, CULTURA Y POLITICAS DE COMUNICACION","TEORIA Y ANALISIS DE LA COMUNICACION"];
+  const esArea = t => AREAS.includes(norm(t));
+  const esPrefijoArea = t => AREAS.some(a => a.startsWith(norm(t)) && a !== norm(t));
+  const esEncabezado = t => /^(CANT\.|UNIDAD CURRICULAR|SIN|VALIDEZ|-?CIONES|APROBACION|REPROBA|FECHA|CONCEPTO|CRED\.)/.test(norm(t));
+  const conc = c => { c = (c || "").trim(); return (!c || c.startsWith("*")) ? null : c; };
+  const ucs = [], resumen = [], texto = [];
+  let ciclo = null, grupo = null, area = null, modo = "tabla", uc = null, pendiente = null, intermedios = false;
+  let cicloRes = null, prefijo = null, esperaSufijo = null;
+  const diag = {inicio: null, ciclos: 0, encabezados: 0, lineasMinimos: 0};
+  const nuevaUC = (nombre, cr) => { uc = {nombre: nombre.trim(), cr: +cr, ciclo, grupo, area, actividades: [], final: null}; ucs.push(uc); pendiente = null; };
+  const soltarPendiente = () => { if (pendiente && uc) uc.nombre += " " + pendiente; pendiente = null; };
+  for (const pg of pages){
+    let estado = "antes";
+    for (const l of agrupar(pg.items)){
+      const txt = l.map(c => c.str.trim()).join(" ").replace(/\s+/g, " ").trim();
+      const tn = sinTildes(txt);
+      texto.push(txt);
+      if (/^\d - CICLO/.test(tn)) diag.ciclos++;
+      if (/M[ií]?nimos:/.test(txt)) diag.lineasMinimos++;
+      if (/Cr[eé]?d\./.test(txt)) diag.encabezados++;
+      if (/\bActividad\b/.test(txt) && /Cr[eé]?d\./.test(txt)) intermedios = true;
+      if (estado === "antes"){
+        if (/^Tipo de inscripcion/i.test(tn)){ estado = "dentro"; diag.inicio = diag.inicio || "tipo de inscripción"; continue; }
+        if (/^\d - CICLO/.test(tn) || /RESUMEN DE AVANCE/.test(tn) || /Cr[eé]?d\./.test(txt)){ estado = "dentro"; diag.inicio = diag.inicio || "encabezado de tabla"; }
+        else continue;
+      }
+      if (estado === "fin") continue;
+      if (/^Codigo de verificacion/i.test(tn)){ estado = "fin"; continue; }
+      if (/^PERFIL:/.test(tn) || esEncabezado(txt)) continue;
+      if (/RESUMEN DE AVANCE/.test(tn)){ soltarPendiente(); modo = "resumen"; continue; }
+      if (/^(PROMEDIOS|ACTUACION)/.test(tn)) modo = "fin";
+      if (modo === "fin") continue;
+
+      if (modo === "resumen"){
+        if (/M[ií]?nimos:/.test(txt)){
+          const mm = txt.match(/M[ií]?nimos:\s*(\d+)/), ma = txt.match(/Aprobados:\s*(\d+)/);
+          const d = {min: mm ? +mm[1] : 0, aprob: ma ? +ma[1] : 0};
+          let nombre = txt.split(/Cr[eé]?ditos/)[0].replace(/^TOTAL:?\s*$/, "").trim();
+          if (/TOTAL DEL PLAN/.test(tn)){ resumen.push({nivel:"plan", ciclo:null, nombre:"TOTAL DEL PLAN", ...d}); continue; }
+          if (/^TOTAL:/.test(txt.split(/Cr[eé]?ditos/)[0].trim()) || nombre === ""  && /TOTAL:/.test(txt)){ resumen.push({nivel:"ciclo", ciclo:cicloRes, nombre:cicloRes, ...d}); prefijo = null; continue; }
+          if (!nombre && prefijo){ nombre = prefijo; }
+          prefijo = null;
+          const ent = {nivel: esGrupo(nombre) ? "grupo" : "area", ciclo: cicloRes, nombre: nombre || "?", ...d};
+          resumen.push(ent);
+          esperaSufijo = (esArea(nombre) || esGrupo(nombre)) ? null : ent;
+          continue;
+        }
+        if (/^\d - CICLO/.test(tn)){ cicloRes = txt; esperaSufijo = null; prefijo = null; continue; }
+        if (esperaSufijo){ esperaSufijo.nombre += " " + txt; esperaSufijo.nivel = esGrupo(esperaSufijo.nombre) ? "grupo" : "area"; esperaSufijo = null; continue; }
+        prefijo = prefijo ? prefijo + " " + txt : txt;
+        continue;
+      }
+
+      // ---- tabla de unidades curriculares ----
+      if (/^\d - CICLO/.test(tn)){ soltarPendiente(); ciclo = txt; grupo = area = null; continue; }
+      if (esGrupo(txt)){ soltarPendiente(); grupo = txt; area = null; continue; }
+      if (esArea(txt)){ soltarPendiente(); area = txt; continue; }
+      let m;
+      if ((m = txt.match(RX.cursoFin))){ soltarPendiente(); nuevaUC(m[1], m[2]); uc.final = {fecha: fechaOk(m[4]), concepto: conc(m[5]), reprob: m[3] ? +m[3] : 0}; continue; }
+      if ((m = txt.match(RX.cursoA))){ soltarPendiente(); intermedios = true; nuevaUC(m[1], m[2]); uc.actividades.push({tipo:m[3], sin_validez:+m[4], reprob:+m[5], fecha:fechaOk(m[6]), concepto:conc(m[7])}); continue; }
+      if ((m = txt.match(RX.credA)) && pendiente){ intermedios = true; nuevaUC(pendiente, m[1]); uc.actividades.push({tipo:m[2], sin_validez:+m[3], reprob:+m[4], fecha:fechaOk(m[5]), concepto:conc(m[6])}); continue; }
+      if ((m = txt.match(RX.activ))){ soltarPendiente(); if (uc) uc.actividades.push({tipo:m[1], sin_validez:+m[2], reprob:+m[3], fecha:fechaOk(m[4]), concepto:conc(m[5])}); continue; }
+      if ((m = txt.match(RX.final))){ soltarPendiente(); if (uc) uc.final = {fecha: fechaOk(m[2]), concepto: conc(m[3]), reprob: m[1] ? +m[1] : 0}; continue; }
+      if (!intermedios && (m = txt.match(RX.cursoB))){ soltarPendiente(); nuevaUC(m[1], m[2]); uc.final = {fecha: fechaOk(m[4]), concepto: conc(m[5]), reprob: +m[3]};
+        if (+m[3]) uc.actividades.push({tipo:null, sin_validez:null, reprob:+m[3], fecha:null, concepto:null}); continue; }
+      if (!intermedios && (m = txt.match(RX.credB)) && pendiente){ nuevaUC(pendiente, m[1]); uc.final = {fecha: fechaOk(m[3]), concepto: conc(m[4]), reprob: +m[2]};
+        if (+m[2]) uc.actividades.push({tipo:null, sin_validez:null, reprob:+m[2], fecha:null, concepto:null}); continue; }
+      // Renglón solo con texto: nombre partido en dos renglones (o el nombre de la próxima materia).
+      soltarPendiente();
+      pendiente = txt;
+    }
+  }
+  soltarPendiente();
+  return {ucs, resumen, info: leerInfo(texto.join("\n"), intermedios), diag};
+}
+
+/** Autocontrol: los créditos aprobados que se leyeron en la tabla tienen que sumar lo mismo
+ *  que el resumen de avance del propio PDF, grupo por grupo. */
+function validar(e){
+  if (!e.ucs.length || !e.resumen.length) return {ok:false, coinciden:0, total:0};
+  const clave = (c, g) => numCiclo(c) + "|" + sinTildes(g || "").toUpperCase().replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").trim();
+  const suma = {};
+  e.ucs.forEach(u => { if (u.final && u.final.fecha){ const k = clave(u.ciclo, u.grupo); suma[k] = (suma[k] || 0) + u.cr; } });
+  const grupos = e.resumen.filter(r => r.nivel === "grupo");
+  const coinciden = grupos.filter(r => (suma[clave(r.ciclo, r.nombre)] || 0) === r.aprob).length;
+  const plan = e.resumen.find(r => r.nivel === "plan");
+  const leidos = e.ucs.filter(u => u.final && u.final.fecha).reduce((s,u) => s + u.cr, 0);
+  return {ok: grupos.length > 0 && coinciden === grupos.length && (!plan || plan.aprob === leidos), coinciden, total: grupos.length};
+}
+
+/** Algunos programas que reexportan el PDF cambian las tildes por otros símbolos
+ *  («INFORMACI”N» por «INFORMACIÓN», o «informaciÃ³n»). Se detecta el patrón y se restauran las letras. */
+const MAC_ROMAN = "ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø¿¡¬√ƒ≈∆«»…\u00a0ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›ﬁﬂ‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔ\uf8ffÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ";
+function repararTildes(pages){
+  const todo = pages.map(pg => pg.items.map(i => i.str).join(" ")).join(" ");
+  let arreglo = null, tipo = null;
+  if (/CI”N|ciÛn|CrÈd\.|EMISI”N|METODOLOGÕA/.test(todo)){
+    tipo = "macroman";
+    arreglo = t => [...t].map(ch => { const k = MAC_ROMAN.indexOf(ch); return k >= 0 ? String.fromCharCode(0x80 + k) : ch; }).join("");
+  } else if (/Ã[\u0080-\u00bf]/.test(todo)){
+    tipo = "utf8";
+    arreglo = t => { try { return decodeURIComponent(escape(t)); } catch(e){ return t; } };
+  }
+  // Códigos de control (0x80–0x9F) nunca son texto real: son letras de la tabla de la Mac (0x8E = é, 0x92 = í…).
+  const control = /[\u0080-\u009f]/.test(todo);
+  if (!arreglo && !control) return {pages, tipo: null};
+  const fijarControl = t => t.replace(/[\u0080-\u009f]/g, ch => MAC_ROMAN[ch.charCodeAt(0) - 0x80]);
+  // Se aplica texto por texto: en un mismo PDF puede haber fuentes con las tildes bien y otras cambiadas.
+  const tildes = t => (t.match(/[ÁÉÍÓÚÑÜáéíóúñü]/g) || []).length;
+  const f = t => { const c = fijarControl(t); if (!arreglo) return c; const r = arreglo(c); return tildes(r) > tildes(c) ? r : c; };
+  return {pages: pages.map(pg => ({...pg, items: pg.items.map(i => ({...i, str: f(i.str)}))})), tipo: [tipo, control && "controles"].filter(Boolean).join("+")};
+}
+
+/** Origen del PDF según el programa que lo generó: los originales de Bedelías los hace OpenPDF/JasperReports. */
+function origenPDF(generado){
+  // Primero los programas que reexportan: algunos (como Ghostscript) conservan la firma de Bedelías y agregan la suya.
+  const g = String(generado || "");
+  if (/Ghostscript/i.test(g)) return "reexportado-ghostscript";
+  if (/Skia|Chrom/i.test(g)) return "reexportado-chrome";
+  if (/iOS|iPhone|iPad/i.test(g)) return "reexportado-ios";
+  if (/Quartz|Mac ?OS|macOS/i.test(g)) return "reexportado-mac";
+  if (/Microsoft|Windows|Print To PDF/i.test(g)) return "reexportado-windows";
+  if (/OpenPDF|JasperReports/i.test(g)) return "original";
+  return g ? "reexportado-otro" : "desconocido";
+}
+
+/** pages: [{items:[{str, x, top}]}] con x desde la izquierda y top desde arriba, en puntos PDF.
+ *  Lee con el lector por posiciones; si lo leído no cuadra con el resumen de avance, prueba el lector por contenido. */
+function parseEscolaridad(paginas){
+  const rep = repararTildes(paginas), pages = rep.pages;
+  const r = elegirLectura(pages);
+  if (rep.tipo) r.diag.tildes = "reparadas (" + rep.tipo + ")";
+  return r;
+}
+function elegirLectura(pages){
+  const a = parsePosiciones(pages), va = validar(a);
+  if (va.ok){ a.diag.lector = "posiciones"; a.diag.validacion = "ok"; return a; }
+  const b = parseTexto(pages), vb = validar(b);
+  const usarB = vb.ok || (!va.ok && (vb.coinciden > va.coinciden || (vb.coinciden === va.coinciden && b.ucs.length > a.ucs.length)));
+  const r = usarB ? b : a, v = usarB ? vb : va;
+  r.diag.lector = usarB ? "contenido" : "posiciones";
+  r.diag.validacion = v.ok ? "ok" : `${v.coinciden}/${v.total} grupos coinciden`;
+  r.diag.intentos = `posiciones ${a.ucs.length} materias (${va.coinciden}/${va.total}), contenido ${b.ucs.length} materias (${vb.coinciden}/${vb.total})`;
+  return r;
 }
 
 function estadoUC(u){
@@ -704,6 +871,7 @@ function analizar(esc, plan, oriElegida){
   });
   const tfgSugeridas = (OD && OD.sugerida_antes_seminario || []).map(c => ({nombre: porCod[c].nombre, ok: estadoCod[c] === "aprobada"}));
   const avisos = [];
+  if (esc.diag && esc.diag.validacion && esc.diag.validacion !== "ok") avisos.push("Puede que algunos datos no se hayan leído bien: lo que encontramos no suma lo mismo que el resumen de avance de tu escolaridad. Revisá que las materias coincidan y, si ves algo raro, reportalo desde Ayuda.");
   if (info.formato === "finales") avisos.push("Este PDF es la versión «Resultados Finales»: no distingue un curso aprobado con examen pendiente de una materia reprobada. Para verlo bien, bajá la escolaridad con «Resultados Finales e Intermedios».");
   if (info.carrera && !/COMUNICACI/.test(info.carrera)) avisos.push("Este PDF no parece de la Licenciatura en Comunicación. La malla y las previas de esta página son de Comunicación (plan 2019).");
   const anioIng = info.ingreso ? +info.ingreso.slice(-4) : null;
@@ -803,7 +971,7 @@ const VERSION = "2026-12-04";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
-let ULTIMO_ERROR = null;
+let ULTIMO_ERROR = null, ULTIMO_PDF = null;
 function navegador(){
   const ua = navigator.userAgent || "";
   const so = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "otro";
@@ -815,7 +983,10 @@ function datosTecnicos(){
   const d = ["v" + VERSION];
   if (ULTIMO_ERROR) d.push("error: " + ULTIMO_ERROR);
   if (D){
+    if (ULTIMO_ERROR) d.push("en pantalla (carga anterior):");
     d.push(DEMO ? "viendo el ejemplo" : "formato: " + (D.info.formato || "?"), "orientación: " + (D.info.orientacion || "?"), "materias: " + D.ucs.length);
+    if (!DEMO && ESC) d.push("origen: " + (ESC.info.origen || "?"), "lector: " + ((ESC.diag && ESC.diag.lector) || "?"), "control: " + ((ESC.diag && ESC.diag.validacion) || "?"));
+    if (!DEMO && ESC && ESC.diag && ESC.diag.tildes) d.push("tildes: " + ESC.diag.tildes);
     if (!DEMO && D.fuera_de_malla.length) d.push("fuera de malla: " + D.fuera_de_malla.slice(0, 6).join(" / "));
   }
   d.push(navegador());
@@ -1301,11 +1472,13 @@ async function leerPDF(file){
       pages.push({items: tc.items.filter(it => it.str).map(it => ({str: it.str, x: it.transform[4] * k, top: (vp.height - it.transform[5]) * k})), ancho: Math.round(vp.width)});
     }
     const esc = parseEscolaridad(pages);
+    let generado = "";
+    try { const md = await doc.getMetadata(); generado = [md.info && md.info.Producer, md.info && md.info.Creator].filter(Boolean).join(" / ").slice(0, 80); } catch(e){}
+    esc.info.origen = origenPDF(generado);
+    ULTIMO_PDF = {pareceEscolaridad: !!(esc.info.carrera || esc.diag.ciclos || esc.diag.lineasMinimos), formato: esc.info.formato, origen: esc.info.origen, lector: esc.diag.lector, validacion: esc.diag.validacion, tildes: esc.diag.tildes || null};
     if (!esc.ucs.length || !esc.resumen.length){
-      let generado = "?";
-      try { const md = await doc.getMetadata(); generado = [md.info && md.info.Producer, md.info && md.info.Creator].filter(Boolean).join(" / ").slice(0, 80) || "?"; } catch(e){}
       const dg = esc.diag || {};
-      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, ancho ${pages[0] ? pages[0].ancho : "?"}, textos ${pages.reduce((s,p)=>s+p.items.length,0)}, inicio ${dg.inicio || "no"}, ciclos ${dg.ciclos}, encabezados ${dg.encabezados}, líneas mínimos ${dg.lineasMinimos}, materias ${esc.ucs.length}, filas de resumen ${esc.resumen.length}, formato ${esc.info.formato}, carrera ${esc.info.carrera || "?"}, generado por ${generado})`;
+      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, ancho ${pages[0] ? pages[0].ancho : "?"}, textos ${pages.reduce((s,p)=>s+p.items.length,0)}, inicio ${dg.inicio || "no"}, intentos ${dg.intentos || "-"}, tildes ${dg.tildes || "bien"}, ciclos ${dg.ciclos}, encabezados ${dg.encabezados}, líneas mínimos ${dg.lineasMinimos}, materias ${esc.ucs.length}, filas de resumen ${esc.resumen.length}, formato ${esc.info.formato}, carrera ${esc.info.carrera || "?"}, generado por ${generado || "?"}, origen ${esc.info.origen})`;
       throw new Error("formato");
     }
     ULTIMO_ERROR = null;
@@ -1314,14 +1487,21 @@ async function leerPDF(file){
     cargar(esc, false);
     $("#anuncio").textContent = `Escolaridad cargada: ${D.ucs.length} materias, ${D.total.aprob} de ${D.total.min} créditos.`;
     contar("pdf-cargado-" + (esc.info.formato || "desconocido"), "PDF cargado (" + (esc.info.formato || "?") + ")");
+    if (esc.info.origen !== "original") contar(`pdf-origen-${esc.info.origen}`, "PDF cargado: " + esc.info.origen);
+    if (esc.diag.lector === "contenido") contar("pdf-lector-contenido", "Se usó el lector por contenido");
+    if (esc.diag.validacion && esc.diag.validacion !== "ok") contar("pdf-lectura-dudosa", "La lectura no cuadró con el resumen de avance");
     window.scrollTo({top:0, behavior:"smooth"});
   } catch(e){
     if (e.message !== "formato") ULTIMO_ERROR = "no pudo leer el PDF: " + String(e && e.message || e).slice(0, 160);
+    if (ULTIMO_PDF) contar(`pdf-error-${ULTIMO_PDF.formato || "desconocido"}-${ULTIMO_PDF.origen || "desconocido"}`, "Error con PDF " + (ULTIMO_PDF.formato || "?") + " (" + (ULTIMO_PDF.origen || "?") + ")");
     contar(e.message === "formato" ? "pdf-error-sin-materias" : "pdf-error-lectura", e.message === "formato" ? "PDF sin materias reconocidas" : "PDF que no se pudo leer");
     msg.className = "msg err";
-    msg.innerHTML = (e.message === "formato"
+    msg.innerHTML = (e.message === "formato" && ULTIMO_PDF && !ULTIMO_PDF.pareceEscolaridad
+      ? "Ese PDF no parece un certificado de escolaridad. Bajá de Bedelías el certificado de escolaridad (mejor «Resultados Finales e Intermedios») y subí ese archivo."
+      : e.message === "formato"
       ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (mejor «Resultados Finales e Intermedios»)."
       : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.")
+      + (ULTIMO_PDF && ULTIMO_PDF.pareceEscolaridad && /^reexportado/.test(ULTIMO_PDF.origen || "") ? " Este archivo no es el original de Bedelías: se volvió a guardar con otro programa. Si podés, bajalo de nuevo directo desde Bedelías y subilo sin abrirlo ni guardarlo antes." : "")
       + " Si es el PDF correcto, " + linkReporte("avisanos que no funcionó", "Al cargar el PDF") + ".";
     $("#loader").hidden = false;
   }
