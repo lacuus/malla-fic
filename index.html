@@ -38,6 +38,7 @@
   --f-body:"Inter", -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --ori:#1479c9;
+  --fill-ok:#2a8a5c; --fill-warn:#dc9a2c;
   --r:14px; --r-sm:9px;
 }
 @media (prefers-color-scheme: dark){
@@ -48,6 +49,7 @@
     --ok:#5ccf93; --ok-soft:#15301f; --warn:#f0b24d; --warn-soft:#33270f;
     --bad:#ff8f7a; --bad-soft:#3a1d18; --plan:#bc98ff; --plan-soft:#2a2140;
     --ori:#7cc4f5;
+    --fill-ok:#5ccf93; --fill-warn:#f0b24d;
     color-scheme:dark;
   }
 }
@@ -58,6 +60,7 @@
   --ok:#5ccf93; --ok-soft:#15301f; --warn:#f0b24d; --warn-soft:#33270f;
   --bad:#ff8f7a; --bad-soft:#3a1d18; --plan:#bc98ff; --plan-soft:#2a2140;
   --ori:#7cc4f5;
+  --fill-ok:#5ccf93; --fill-warn:#f0b24d;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -147,7 +150,7 @@ body.dragging .loader{border-color:var(--accent);background:var(--accent-soft)}
 .bar{position:relative;height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}
 .bar.thin{height:6px}
 .bar i{position:absolute;top:0;bottom:0}
-.bar .a{background:var(--ok)} .bar .p{background:var(--warn)} .bar .q{background:var(--plan)}
+.bar .a{background:var(--fill-ok)} .bar .p{background:var(--fill-warn)} .bar .q{background:var(--plan)}
 .bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -172,7 +175,7 @@ section.block{margin-top:34px}
 .next li .pill{white-space:normal;max-width:100%}
 .next .hint{font-size:13px;color:var(--muted);margin:10px 0 0}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
-.dot.todo{background:var(--warn)} .dot.bad{background:var(--bad)} .dot.ok{background:var(--ok)} .dot.info{background:var(--faint)}
+.dot.todo{background:var(--fill-warn)} .dot.bad{background:var(--bad)} .dot.ok{background:var(--fill-ok)} .dot.info{background:var(--faint)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)}
 .p-bad{background:var(--bad-soft);color:var(--bad)} .p-idle{background:var(--sunk);color:var(--muted)}
@@ -1180,7 +1183,7 @@ function renderSummary(){
         <p>Te faltan como mínimo <b>${faltaMin} créditos</b>.${faltaCiclos > T.min - T.aprob ? ` Son más que los ${T.min - T.aprob} hasta 360 porque cada ciclo tiene su propio mínimo y lo que sobra en uno no pasa al siguiente.` : ""}${I_prom()}</p>
       </div>
       <div class="ribbon" style="grid-template-columns:${ns.map(n => (D.ciclos[n].min || 1) + "fr").join(" ")}">${tramos}</div>
-      <div class="legend"><span><i style="background:var(--ok)"></i>Aprobados</span><span><i style="background:var(--warn)"></i>Examen pendiente (${T.pendiente})</span>${p.cr ? `<span><i style="background:var(--plan)"></i>En tu plan (${p.cr})</span>` : ""}<span><i style="background:var(--ink);width:2px;border-radius:0"></i>Mínimo del ciclo</span></div>
+      <div class="legend"><span><i style="background:var(--fill-ok)"></i>Aprobados</span><span><i style="background:var(--fill-warn)"></i>Examen pendiente (${T.pendiente})</span>${p.cr ? `<span><i style="background:var(--plan)"></i>En tu plan (${p.cr})</span>` : ""}<span><i style="background:var(--ink);width:2px;border-radius:0"></i>Mínimo del ciclo</span></div>
     </div>
     <div class="mods">${mods}</div>
     <div class="foot">Tocá un módulo para ver qué materias lo suman, cuáles podés cursar para completarlo y cómo se cuenta.</div>`;
