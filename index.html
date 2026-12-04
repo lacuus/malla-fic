@@ -169,6 +169,7 @@ section.block{margin-top:34px}
 .next li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .next li:last-child{border-bottom:0}
 .next li .m{color:var(--muted);font-size:13px}
+.next li .pill{white-space:normal;max-width:100%}
 .next .hint{font-size:13px;color:var(--muted);margin:10px 0 0}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .dot.todo{background:var(--warn)} .dot.bad{background:var(--bad)} .dot.ok{background:var(--ok)} .dot.info{background:var(--faint)}
@@ -255,10 +256,10 @@ dialog::backdrop{background:rgba(10,16,14,.45)}
 .det h3{font-size:20px}
 .det .code{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:2px}
 .det .x{border:0;background:var(--sunk);color:var(--ink);border-radius:8px;width:32px;height:32px;cursor:pointer;flex:none;font-size:18px;line-height:1}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(105px,100%),1fr));gap:10px;margin:16px 0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
 .facts div{background:var(--sunk);border-radius:var(--r-sm);padding:8px 10px}
 .facts dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.facts dd{margin:2px 0 0;font-weight:600}
+.facts dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
 .det h4{margin:14px 0 6px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .det ul{margin:0;padding:0;list-style:none}
 .det li{padding:6px 0;font-size:14px;display:flex;gap:8px;align-items:baseline}
@@ -885,6 +886,7 @@ function materiasMinimas(k, f){
   return s >= f ? n : null;
 }
 const tipoGrupo = g => { g = String(g || ""); return g.startsWith("COMUNES") ? "obligatoria" : /^(GEN|OPCIONALES)/.test(g) ? "opcional" : "opcional de tu orientación"; };
+const reprobTxt = n => n === 1 ? "1 reprobación" : `${n} reprobaciones`;
 const faltanCr = f => f === 1 ? "falta 1 crédito" : `faltan ${f} créditos`;
 const materiasTxt = n => n == null ? "" : n === 1 ? "al menos 1 materia" : `al menos ${n} materias`;
 
@@ -1008,7 +1010,7 @@ function renderNext(){
   const oblig = rep.filter(u => { const m = D.malla.find(x => x.cod === u.cod); return m && m.tipo === "oblig"; });
   if (oblig.length) items.push({k:"bad", t: D.info.formato === "finales" ? "Obligatorias sin aprobar" : "Recursar obligatorias", s: oblig.map(nombreUC).join(", "),
     b:`<ul>${oblig.map(u => { const m = D.malla.find(x => x.cod === u.cod);
-      return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${u.reprobaciones} reprobación${u.reprobaciones===1?"":"es"}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
+      return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${reprobTxt(u.reprobaciones)}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
       <p class="hint">Sin estas no cerrás los créditos obligatorios del ciclo, aunque llegues al total con opcionales.</p>`});
   const modsFalta = Object.entries(D.modulos).filter(([k]) => faltaMod(k, p) > 0);
   if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: ${faltanCr(f)}${n ? ` (${materiasTxt(n)})` : ""}`; }).join(" · "),
@@ -1159,7 +1161,7 @@ function renderEsc(){
   for (const u of D.ucs){
     if (u.ciclo !== ciclo){ ciclo = u.ciclo; html += `<tr class="grp"><td colspan="4">${esc(titulo(String(ciclo).replace(/^\d - /,"")))}</td></tr>`; }
     const [l,c] = est[u.estado];
-    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${esc(titulo(u.grupo))} · ${esc(titulo(u.area))}${u.reprobaciones ? ` · ${u.reprobaciones} reprobación${u.reprobaciones>1?"es":""}` : ""}${u.cod ? "" : " · fuera de la malla actual"}</div></td>
+    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${esc(titulo(u.grupo))} · ${esc(titulo(u.area))}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}${u.cod ? "" : " · fuera de la malla actual"}</div></td>
       <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${u.fecha_final || u.fecha_curso || "–"}</td></tr>`;
   }
   $("#tEsc").innerHTML = html + "</tbody>";
@@ -1232,7 +1234,7 @@ function abrir(cod, volverA){
     ${m.sugerida ? `<p><span class="pill p-acc">Sugerida para tu orientación</span></p>` : ""}
     ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
     ${m.nota ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
-    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(EST[u.estado][0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${u.reprobaciones} reprobación${u.reprobaciones>1?"es":""}` : ""}</li>`).join("")}</ul>` : ""}
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(EST[u.estado][0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
     <div class="cta">${plannable(m) ? `<button type="button" class="btn ${plan.has(m.cod) ? "" : "primary"}" id="detPlan">${plan.has(m.cod) ? "Quitar de mi plan" : "Agregar a mi plan"}</button>` : ""}</div>`;
   $("#detX").onclick = () => $("#det").close();
   if (volverA){ const v = document.createElement("button"); v.type = "button"; v.className = "linkish back"; v.textContent = "‹ Volver a " + volverA;
