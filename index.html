@@ -451,8 +451,9 @@ function areaAMod(area){
   return null;
 }
 
+const sinTildes = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function agrupar(items, tol=3.5){
-  const xs = items.filter(i => i.str && i.str.trim()).sort((a,b) => a.top - b.top || a.x - b.x);
+  const xs = items.filter(i => i.str && i.str.trim()).map(i => ({...i, str: i.str.normalize("NFC")})).sort((a,b) => a.top - b.top || a.x - b.x);
   const out = []; let cur = [], top0 = null;
   for (const it of xs){
     if (top0 === null || it.top - top0 > tol){ if (cur.length) out.push(cur.sort((a,b)=>a.x-b.x)); cur = [it]; top0 = it.top; }
@@ -482,8 +483,8 @@ function parseResumenPagina(lineas, resumen, cicloRes){
   for (const l of lineas){
     const top = l.reduce((s,c)=>s+c.top,0)/l.length;
     const txt = l.map(c=>c.str.trim()).join(" ");
-    if (txt.includes("Mínimos:")){
-      const mm = txt.match(/Mínimos:\s*(\d+)/), ma = txt.match(/Aprobados:\s*(\d+)/);
+    if (/M[ií]nimos:/.test(txt)){
+      const mm = txt.match(/M[ií]nimos:\s*(\d+)/), ma = txt.match(/Aprobados:\s*(\d+)/);
       filas.push({y:top, min: mm ? +mm[1] : 0, aprob: ma ? +ma[1] : 0,
         plan: /TOTAL DEL PLAN/.test(txt), total: /TOTAL:/.test(txt) && !/TOTAL DEL PLAN/.test(txt), partes:[]});
     }
@@ -518,14 +519,26 @@ function parseEscolaridad(pages){
   // Hay dos variantes del reporte: "Resultados Finales e Intermedios" (con columna Actividad: Curso/Examen)
   // y "Resultados Finales" (un renglón por materia). La columna de créditos se ubica por su encabezado.
   let credX = 285, intermedios = false;
+  const diag = {inicio: null, ciclos: 0, encabezados: 0, lineasMinimos: 0};
   for (const pg of pages){
     let estado = "antes"; const res = [];
     for (const l of agrupar(pg.items)){
       const txt = l.map(c=>c.str.trim()).join(" ").replace(/\s+/g," ").trim();
       texto.push(txt);
-      if (estado === "antes"){ if (txt.startsWith("Tipo de inscripción")) estado = "dentro"; continue; }
+      // Diagnóstico: se cuenta en todo el PDF, haya o no empezado la tabla.
+      if (/^\d - CICLO/.test(sinTildes(txt))) diag.ciclos++;
+      if (/M[ií]nimos:/.test(txt)) diag.lineasMinimos++;
+      if (l.some(c => c.str.trim() === "Créd.")) diag.encabezados++;
+      if (estado === "antes"){
+        // Lo habitual: la tabla empieza después de «Tipo de inscripción». Si esa línea no aparece,
+        // empieza en el primer encabezado de tabla, ciclo o resumen de avance.
+        const tn = sinTildes(txt);
+        if (/^Tipo de inscripcion/i.test(tn)){ estado = "dentro"; diag.inicio = diag.inicio || "tipo de inscripción"; continue; }
+        if (/^\d - CICLO/.test(tn) || /RESUMEN DE AVANCE/.test(tn) || l.some(c => /^Cred\.$/.test(sinTildes(c.str.trim())))){ estado = "dentro"; diag.inicio = diag.inicio || "encabezado de tabla"; }
+        else continue;
+      }
       if (estado === "fin") continue;
-      if (txt.startsWith("Código de verificación")){ estado = "fin"; continue; }
+      if (/^Codigo de verificacion/i.test(sinTildes(txt))){ estado = "fin"; continue; }
       const hCred = l.find(c => c.str.trim() === "Créd.");
       if (hCred) credX = hCred.x;
       if (l.some(c => c.str.trim() === "Actividad")) intermedios = true;
@@ -570,7 +583,7 @@ function parseEscolaridad(pages){
   m = t.match(/EMISIÓN\s+(\d{2}\/\d{2}\/\d{4})/); info.emision = m ? m[1] : null;
   const num = re => { const r = t.match(re); return r ? parseFloat(r[1]) : null; };
   info.promedios = {aprobaciones: num(/APROBACIONES\*:\s*([\d.]+)/), ponderado: num(/PONDERADO POR CRÉDITOS\*:\s*([\d.]+)/), general: num(/GENERAL\*\*:\s*([\d.]+)/)};
-  return {ucs, resumen, info};
+  return {ucs, resumen, info, diag};
 }
 
 function estadoUC(u){
@@ -786,7 +799,7 @@ const store = {
   del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
 };
 const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
-const VERSION = "2026-12-03";
+const VERSION = "2026-12-04";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
@@ -1284,11 +1297,15 @@ async function leerPDF(file){
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++){
       const pg = await doc.getPage(i), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent();
-      pages.push({items: tc.items.filter(it => it.str).map(it => ({str: it.str, x: it.transform[4], top: vp.height - it.transform[5]}))});
+      const k = 595.28 / vp.width;   // las columnas se ubican en puntos de una hoja A4
+      pages.push({items: tc.items.filter(it => it.str).map(it => ({str: it.str, x: it.transform[4] * k, top: (vp.height - it.transform[5]) * k})), ancho: Math.round(vp.width)});
     }
     const esc = parseEscolaridad(pages);
     if (!esc.ucs.length || !esc.resumen.length){
-      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, materias ${esc.ucs.length}, filas de resumen ${esc.resumen.length}, formato ${esc.info.formato}, carrera ${esc.info.carrera || "?"})`;
+      let generado = "?";
+      try { const md = await doc.getMetadata(); generado = [md.info && md.info.Producer, md.info && md.info.Creator].filter(Boolean).join(" / ").slice(0, 80) || "?"; } catch(e){}
+      const dg = esc.diag || {};
+      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, ancho ${pages[0] ? pages[0].ancho : "?"}, textos ${pages.reduce((s,p)=>s+p.items.length,0)}, inicio ${dg.inicio || "no"}, ciclos ${dg.ciclos}, encabezados ${dg.encabezados}, líneas mínimos ${dg.lineasMinimos}, materias ${esc.ucs.length}, filas de resumen ${esc.resumen.length}, formato ${esc.info.formato}, carrera ${esc.info.carrera || "?"}, generado por ${generado})`;
       throw new Error("formato");
     }
     ULTIMO_ERROR = null;
