@@ -92,7 +92,7 @@ button,label.btn{font:inherit}
 .btn svg{width:16px;height:16px}
 
 /* Banner de carga / ejemplo */
-.loader{margin-top:18px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;
+.loader{margin-top:18px;display:block;
   border:1.5px dashed var(--line);border-radius:var(--r);padding:16px 18px;background:var(--surface)}
 .loader.demo{border-color:var(--accent);background:var(--accent-soft)}
 .loader p{margin:2px 0 0;color:var(--muted);font-size:14px;max-width:68ch}
@@ -103,8 +103,18 @@ button,label.btn{font:inherit}
 .ejemplos .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .msg{margin-top:10px;font-size:14px}
 .msg.err{color:var(--bad)}
-@media (max-width:640px){.loader{grid-template-columns:1fr}}
+.loader .cta-slot{margin:12px 0 4px}
 body.dragging .loader{border-color:var(--accent);background:var(--accent-soft)}
+
+/* Guía para bajar la escolaridad */
+details.guia{margin-top:12px;font-size:14px}
+details.guia>summary{cursor:pointer;color:var(--accent);font-weight:600}
+details.guia .pasos{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:70ch}
+details.guia .pasos a,.nota-guia a{color:var(--accent)}
+details.guia .nota-guia{margin:10px 0 0;font-size:13px;color:var(--muted);max-width:70ch}
+.faq .pasos{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:70ch;font-size:14px}
+.faq .pasos a,.faq .nota-guia a{color:var(--accent)}
+.faq .nota-guia{font-size:13px;color:var(--muted)}
 
 /* Orientación */
 .oribar{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--surface);border:1px solid var(--line);
@@ -364,6 +374,21 @@ footer a{color:var(--accent)}
     <div>
       <div id="loaderTxt"></div>
       <div class="msg" id="msg" role="status"></div>
+      <details class="guia" id="guiaPdf">
+        <summary>¿Cómo bajo mi escolaridad de Bedelías?</summary>
+        <ol class="pasos">
+          <li>Entrá a <a href="https://bedelias.udelar.edu.uy" target="_blank" rel="noopener">bedelias.udelar.edu.uy<span class="vh"> (se abre en otra pestaña)</span></a> e iniciá sesión con tu usuario de la UdelaR.</li>
+          <li>En el menú, entrá a <b>Estudiantes → Escolaridad</b>.</li>
+          <li>Tocá <b>«Solicitar escolaridad»</b>.</li>
+          <li>Elegí tu carrera: <b>Licenciatura en Comunicación</b>.</li>
+          <li>En <b>«Con resultados intermedios»</b>, marcá <b>Sí</b>. Así sale la versión completa, que también muestra los cursos que aprobaste y tienen el examen pendiente.</li>
+          <li>En <b>«Perfil»</b>, dejá <b>sin perfil</b>.</li>
+          <li>Tocá <b>«Confirmar solicitud»</b>.</li>
+          <li>Esperá a que esté lista: no sale en el momento y puede tardar varias horas. Cuando aparezca como emitida, descargala tocando el ícono de PDF.</li>
+          <li>Subí acá ese mismo archivo. No lo abras para volver a guardarlo ni uses «Imprimir → Guardar como PDF». En el celular, usá <b>«Descargar»</b> o <b>«Guardar en Archivos»</b>.</li>
+        </ol>
+        <p class="nota-guia">Si en «Escolaridades pendientes» dice «No se pudo emitir la escolaridad», la escolaridad tiene algún error que tiene que revisar Bedelía: consultá en <a href="https://fic.edu.uy/bedelia" target="_blank" rel="noopener">Bedelía de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>.</p>
+      </details>
     </div>
     <button type="button" class="btn primary" id="loaderBtn" data-abrir-pdf>Elegir PDF</button>
   </div>
@@ -970,7 +995,7 @@ const store = {
   del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
 };
 const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
-const VERSION = "2026-12-04";
+const VERSION = "2026-12-11";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
@@ -1103,20 +1128,24 @@ function render(){
   const em = parseFecha(I.emision), dias = em ? Math.floor((Date.now() - em) / 864e5) : 0;
   const vieja = !DEMO && dias > 30;
   const avisos = [...D.avisos.map(a => `<p><b>${esc(a)}</b></p>`)];
+  if (!DEMO && D.info.formato === "finales") avisos.push(`<p><button type="button" class="linkish" data-ver-guia>Mirá cómo bajar la versión completa</button></p>`);
   if (!DEMO && ESC && ESC.diag && ESC.diag.validacion && ESC.diag.validacion !== "ok") avisos.push(`<p>Si algo no coincide, ${linkReportePDF("avisame acá")} y, si querés, adjuntá el PDF.</p>`);
   if (vieja) avisos.unshift(`<p><b>Tu escolaridad es del ${esc(I.emision)} (hace ${dias < 60 ? dias + " días" : Math.round(dias / 30) + " meses"}).</b> Si aprobaste algo después, bajala de nuevo de Bedelías y cargala acá para ver tu avance actualizado.</p>`);
   $("#loader").hidden = !DEMO && !avisos.length;
   $("#loader").classList.toggle("demo", DEMO);
   $("#loaderBtn").hidden = !DEMO && !vieja;
   $("#loaderBtn").textContent = DEMO ? "Elegir PDF" : "Cargar una nueva";
+  const btnPdf = $("#loaderBtn"); btnPdf.remove();   // se saca antes de reescribir el aviso y se vuelve a poner en su lugar
   $("#loaderTxt").innerHTML = DEMO
     ? `<b>Estás viendo un ejemplo con un estudiante ficticio de ${esc(PLAN.orientaciones[ESC.ejemplo || "PER"])}.</b>
        <p>Subí tu certificado de escolaridad en PDF (el que bajás de Bedelías) y la página te muestra tu avance, qué te falta y qué podés cursar.
        También podés arrastrar el PDF a esta ventana.</p>
+       <div class="cta-slot"></div>
        <div class="how">El PDF se lee en tu navegador y no se sube a ningún lado.</div>
        <div class="ejemplos" role="group" aria-label="Ver el ejemplo de otra orientación"><span>Ver ejemplo de:</span>${Object.entries(PLAN.orientaciones).map(([k,n]) =>
          `<button type="button" class="btn ghost" data-ejemplo="${k}" aria-pressed="${(ESC.ejemplo || "PER") === k}">${esc(n)}</button>`).join("")}</div>`
-    : avisos.join("");
+    : avisos.join("") + `<div class="cta-slot"></div>`;
+  $("#loaderTxt .cta-slot").appendChild(btnPdf);
   renderSummary(); renderNext(); renderMallaArea(); renderFaq(); renderEsc();
 }
 
@@ -1332,7 +1361,10 @@ function renderPlanbar(){
 
 function renderFaq(){
   const o = D.info.orientacion_nombre;
+  const guia = $("#guiaPdf");
+  const pasos = guia ? guia.querySelector(".pasos").outerHTML + guia.querySelector(".nota-guia").outerHTML : "";
   const qs = [
+    ["¿Cómo bajo mi escolaridad de Bedelías?", pasos],
     ["¿Qué es un crédito y cuántos necesito?", `<p>Cada materia vale una cantidad de créditos (un crédito equivale a unas 15 horas de trabajo, entre clases y estudio). Para recibirte necesitás <b>360 créditos</b>, repartidos de forma que cumplas los mínimos de cada ciclo y de cada módulo.</p>`],
     ["¿Qué son los ciclos?", `<p>La carrera tiene tres ciclos, y cada uno tiene su propio mínimo: <b>Inicial</b> (semestres 1 y 2, 90 créditos), <b>Profundización</b> (semestres 3 a 5, 135) y <b>Graduación</b> (semestres 6 a 8, 135).</p>
       <p>Cada ciclo tiene obligatorias y opcionales. Lo que sumes de más en un ciclo cuenta para el total de 360, pero no completa otro ciclo. Por eso esta página te puede decir que te faltan más créditos que la resta 360 menos lo aprobado.</p>`],
@@ -1517,11 +1549,18 @@ async function leerPDF(file){
       ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (mejor «Resultados Finales e Intermedios»)."
       : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.")
       + (ULTIMO_PDF && ULTIMO_PDF.pareceEscolaridad && /^reexportado/.test(ULTIMO_PDF.origen || "") ? " Este archivo no es el original de Bedelías: se volvió a guardar con otro programa. Si podés, bajalo de nuevo directo desde Bedelías y subilo sin abrirlo ni guardarlo antes." : "")
-      + " Si es el PDF correcto, " + linkReportePDF("avisame que no se pudo leer") + ".";
+      + ` <button type="button" class="linkish" data-ver-guia>Mirá cómo bajarla correctamente</button>.`
+      + " Si es el PDF correcto y sigue sin leerse, " + linkReportePDF("avisame que no se pudo leer") + ".";
     $("#loader").hidden = false;
   }
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-abrir-pdf]")) $("#pdf").click(); });
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-ver-guia]")) return;
+  const g = $("#guiaPdf"); $("#loader").hidden = false; g.open = true;
+  g.scrollIntoView({behavior: "smooth", block: "start"}); g.querySelector("summary").focus();
+  contar("ver-guia-pdf", "Abrió la guía para bajar la escolaridad");
+});
 $("#pdf").addEventListener("change", e => { const f = e.target.files[0]; if (f) leerPDF(f); e.target.value = ""; });
 let dragN = 0;
 addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types||[])].includes("Files")){ dragN++; document.body.classList.add("dragging"); } });
