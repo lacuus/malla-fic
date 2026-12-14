@@ -127,6 +127,17 @@ details.guia .nota-guia{margin:10px 0 0;font-size:13px;color:var(--muted);max-wi
 .oribar label{display:flex;align-items:center;gap:10px;flex-basis:100%;color:var(--muted);font-size:13px;flex-wrap:wrap}
 .oribar select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);width:min(320px,100%)}
 .oribar .note{flex-basis:100%;font-size:13px;color:var(--muted)}
+.oribar .note b{color:var(--ink)}
+.oribar .row{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+.plan-tag{display:inline-block;vertical-align:middle;margin-left:8px;font:600 12px/1 var(--f-mono);padding:5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+.mods.ciclos-det{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mod.ciclo-det{cursor:default}
+.mod.ciclo-det:hover{border-color:var(--line)}
+.ciclo-det .grupos{list-style:none;margin:4px 0 0;padding:0;font-size:13px}
+.ciclo-det .grupos li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.ciclo-det .grupos li.sub{padding-left:12px;color:var(--muted)}
+.ciclo-det .grupos li > span:last-child{white-space:nowrap}
+@media (max-width:920px){.mods.ciclos-det{grid-template-columns:1fr}}
 @media (max-width:640px){.oribar select{width:100%}}
 
 /* Resumen: una barra de 360 créditos dividida por ciclo + medidores de módulo */
@@ -240,6 +251,12 @@ details.fold .inner{padding:0 16px 6px}
 .chip.s-bloqueada,.chip.s-no_dicta{border-style:dashed;color:var(--muted);background:transparent}
 .chip.s-bloqueada .ic,.chip.s-no_dicta .ic{color:var(--muted)}
 .chip.s-no_dicta .nm{text-decoration:line-through}
+.chip.s-ref{border-style:dashed;color:var(--muted);background:transparent}
+.chip.s-ref .ic{color:var(--muted)}
+#bloqueMalla.ref .chip.s-aprobada{background:var(--ok-soft);border:1.5px solid var(--ok);color:var(--ink);font-weight:500}
+#bloqueMalla.ref .chip.s-aprobada .ic,#bloqueMalla.ref .chip.s-aprobada .cr{color:var(--ok)}
+.ref-nota{margin:0 0 14px;font-size:14px;color:var(--muted);max-width:75ch}
+.ref-nota p{margin:0 0 10px}
 .chip.plan{background:var(--plan);border-color:var(--plan);color:var(--surface)}
 .chip.plan .ic,.chip.plan .cr,.chip.plan .o{color:var(--surface)}
 .chip.dim{opacity:.3}
@@ -349,8 +366,8 @@ footer a{color:var(--accent)}
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>Malla FIC</h1>
-      <div class="sub" id="sub">Licenciatura en Comunicación · plan 2019</div>
+      <h1>Malla FIC <span class="plan-tag" title="Esta página usa la malla del plan 2019 de la Licenciatura en Comunicación">Plan 2019</span></h1>
+      <div class="sub" id="sub">Licenciatura en Comunicación</div>
     </div>
     <div class="actions">
       <button type="button" class="btn primary" data-abrir-pdf>
@@ -368,6 +385,7 @@ footer a{color:var(--accent)}
 
   <main id="contenido">
 
+  <div class="oribar aviso" id="planAviso" hidden></div>
   <div class="oribar" id="oriBar" hidden></div>
   <div class="vh" role="status" aria-live="polite" id="anuncio"></div>
 
@@ -402,8 +420,10 @@ footer a{color:var(--accent)}
     <div class="checks" id="checks"></div>
   </section>
 
-  <section class="block">
-    <div class="block-head"><h2>Tu malla</h2><p>Tocá una materia para ver previas y detalles, o para sumarla a tu plan.</p></div>
+  <section class="block" id="bloqueMalla">
+    <div class="block-head"><h2 id="mallaTit">Tu malla</h2><p id="mallaSub">Tocá una materia para ver previas y detalles, o para sumarla a tu plan.</p></div>
+    <div class="ref-nota" id="mallaRef" hidden></div>
+    <div id="mallaCuerpo">
     <div class="toolbar">
       <div class="seg" id="fVista" role="group" aria-label="Vista"></div>
       <div class="seg" id="fMostrar" role="group" aria-label="Mostrar"></div>
@@ -412,6 +432,7 @@ footer a{color:var(--accent)}
     <div class="keys" id="keys"></div>
     <div id="malla"></div>
     <div class="planbar" id="planbar" hidden></div>
+    </div>
   </section>
 
   <section class="block">
@@ -481,6 +502,14 @@ function areaAMod(area){
 }
 
 const sinTildes = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** Encabezado de ciclo: «1 - CICLO INICIAL» (plan 2019) o «CICLO INICIAL» (planes anteriores). Devuelve siempre la forma con número. */
+const CICLOS_NOMBRE = ["1 - CICLO INICIAL","2 - CICLO DE PROFUNDIZACIÓN","3 - CICLO DE GRADUACIÓN"];
+function cicloDe(txt){
+  const t = sinTildes(txt).toUpperCase().replace(/\s+/g, " ").trim();
+  if (/^\d - CICLO/.test(t)) return String(txt).trim();
+  const k = ["CICLO INICIAL","CICLO DE PROFUNDIZACION","CICLO DE GRADUACION"].indexOf(t);
+  return k >= 0 ? CICLOS_NOMBRE[k] : null;
+}
 function agrupar(items, tol=3.5){
   const xs = items.filter(i => i.str && i.str.trim()).map(i => ({...i, str: i.str.normalize("NFC")})).sort((a,b) => a.top - b.top || a.x - b.x);
   const out = []; let cur = [], top0 = null;
@@ -522,7 +551,7 @@ function parseResumenPagina(lineas, resumen, cicloRes){
   }
   const ev = [];
   for (const e of etiquetas){
-    if (/^\d - CICLO/.test(e.txt)){ ev.push([e.y,"ciclo",e.txt]); continue; }
+    if (cicloDe(e.txt)){ ev.push([e.y,"ciclo",cicloDe(e.txt)]); continue; }
     const cerca = filas.filter(f => !f.total && !f.plan && Math.abs(f.y - e.y) <= 9);
     if (cerca.length) cerca.reduce((a,b) => Math.abs(a.y-e.y) <= Math.abs(b.y-e.y) ? a : b).partes.push(e);
   }
@@ -555,7 +584,7 @@ function parsePosiciones(pages){
       const txt = l.map(c=>c.str.trim()).join(" ").replace(/\s+/g," ").trim();
       texto.push(txt);
       // Diagnóstico: se cuenta en todo el PDF, haya o no empezado la tabla.
-      if (/^\d - CICLO/.test(sinTildes(txt))) diag.ciclos++;
+      if (cicloDe(txt)) diag.ciclos++;
       if (/M[ií]?nimos:/.test(txt)) diag.lineasMinimos++;
       if (l.some(c => c.str.trim() === "Créd.")) diag.encabezados++;
       if (estado === "antes"){
@@ -563,7 +592,7 @@ function parsePosiciones(pages){
         // empieza en el primer encabezado de tabla, ciclo o resumen de avance.
         const tn = sinTildes(txt);
         if (/^Tipo de inscripcion/i.test(tn)){ estado = "dentro"; diag.inicio = diag.inicio || "tipo de inscripción"; continue; }
-        if (/^\d - CICLO/.test(tn) || /RESUMEN DE AVANCE/.test(tn) || l.some(c => /^Cred\.$/.test(sinTildes(c.str.trim())))){ estado = "dentro"; diag.inicio = diag.inicio || "encabezado de tabla"; }
+        if (cicloDe(txt) || /RESUMEN DE AVANCE/.test(tn) || l.some(c => /^Cred\.$/.test(sinTildes(c.str.trim())))){ estado = "dentro"; diag.inicio = diag.inicio || "encabezado de tabla"; }
         else continue;
       }
       if (estado === "fin") continue;
@@ -578,7 +607,7 @@ function parsePosiciones(pages){
       if (modo === "resumen"){ res.push(l); continue; }
 
       const x0 = l[0].x;
-      if (/^\d - CICLO/.test(txt)){ ciclo = txt; grupo = area = null; continue; }
+      if (cicloDe(txt)){ ciclo = cicloDe(txt); grupo = area = null; continue; }
       const nombre = l.filter(c => c.x < credX - 4);
       const cred = l.find(c => c.x >= credX - 4 && c.x < credX + 25 && /^\d+$/.test(c.str.trim()));
       const resto = l.filter(c => c.x >= credX + 25);
@@ -614,6 +643,9 @@ function leerInfo(t, intermedios){
   let m = t.match(/(LICENCIATURA[^\n]*?)\s+(\d{4})\s+(\d{2}\/\d{2}\/\d{4})/);
   if (!m){ const c = t.match(/(LICENCIATURA EN [A-ZÁÉÍÓÚÑ .]+?(?:V\.\d{4})?)(?=\s|$)/); const f = c && t.slice(c.index).match(/\d{2}\/\d{2}\/\d{4}/); m = c ? [null, c[1], null, f ? f[0] : null] : null; }
   info.carrera = m ? m[1].trim() : null; info.ingreso = m ? m[3] : null;
+  // Versión del plan: la de 2019 figura en el nombre de la carrera («… V.2019»); la columna «Plan» dice 2012 en ambas.
+  const v = info.carrera && info.carrera.match(/V\.(\d{4})/);
+  info.plan = v ? v[1] : (m && m[2]) || null;
   m = t.match(/PERFIL - ([^\n]+?)\s+\d{2}\/\d{2}\/\d{4}/); info.perfil = m ? m[1].trim() : null;
   m = t.match(/EMISIÓN\s+(\d{2}\/\d{2}\/\d{4})/); info.emision = m ? m[1] : null;
   const num = re => { const r = t.match(re); return r ? parseFloat(r[1]) : null; };
@@ -634,9 +666,10 @@ function parseTexto(pages){
     cursoB:   new RegExp(String.raw`^(.+?)\s+(\d{1,2})\s+(\d+)\s+${F}\s*(.*)$`),
     credB:    new RegExp(String.raw`^(\d{1,2})\s+(\d+)\s+${F}\s*(.*)$`),
   };
-  const norm = t => sinTildes(t).toUpperCase().replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").trim();
+  const norm = t => sinTildes(t).toUpperCase().replace(/\s*[-\/]\s*/g, "-").replace(/\s+/g, " ").trim();
   const esGrupo = t => /^(COMUNES|.*OPCIONALES-LIBRES)$/.test(norm(t));
-  const AREAS = ["LENGUAJES Y MEDIOS","METODOLOGIA","PROFESIONAL INTEGRAL","SOCIEDAD, CULTURA Y POLITICAS DE COMUNICACION","TEORIA Y ANALISIS DE LA COMUNICACION"];
+  const AREAS = ["LENGUAJES Y MEDIOS","METODOLOGIA","PROFESIONAL INTEGRAL","PROFESIONAL-INTEGRAL","SOCIEDAD, CULTURA Y POLITICAS DE COMUNICACION","SOCIEDAD, CULTURA Y POLITICA",
+    "TEORIA Y ANALISIS DE LA COMUNICACION","TEORIA Y ANALISIS DE LA COM."];
   const esArea = t => AREAS.includes(norm(t));
   const esPrefijoArea = t => AREAS.some(a => a.startsWith(norm(t)) && a !== norm(t));
   const esEncabezado = t => /^(CANT\.|UNIDAD CURRICULAR|SIN|VALIDEZ|-?CIONES|APROBACION|REPROBA|FECHA|CONCEPTO|CRED\.)/.test(norm(t));
@@ -653,13 +686,13 @@ function parseTexto(pages){
       const txt = l.map(c => c.str.trim()).join(" ").replace(/\s+/g, " ").trim();
       const tn = sinTildes(txt);
       texto.push(txt);
-      if (/^\d - CICLO/.test(tn)) diag.ciclos++;
+      if (cicloDe(txt)) diag.ciclos++;
       if (/M[ií]?nimos:/.test(txt)) diag.lineasMinimos++;
       if (/Cr[eé]?d\./.test(txt)) diag.encabezados++;
       if (/\bActividad\b/.test(txt) && /Cr[eé]?d\./.test(txt)) intermedios = true;
       if (estado === "antes"){
         if (/^Tipo de inscripcion/i.test(tn)){ estado = "dentro"; diag.inicio = diag.inicio || "tipo de inscripción"; continue; }
-        if (/^\d - CICLO/.test(tn) || /RESUMEN DE AVANCE/.test(tn) || /Cr[eé]?d\./.test(txt)){ estado = "dentro"; diag.inicio = diag.inicio || "encabezado de tabla"; }
+        if (cicloDe(txt) || /RESUMEN DE AVANCE/.test(tn) || /Cr[eé]?d\./.test(txt)){ estado = "dentro"; diag.inicio = diag.inicio || "encabezado de tabla"; }
         else continue;
       }
       if (estado === "fin") continue;
@@ -683,14 +716,14 @@ function parseTexto(pages){
           esperaSufijo = (esArea(nombre) || esGrupo(nombre)) ? null : ent;
           continue;
         }
-        if (/^\d - CICLO/.test(tn)){ cicloRes = txt; esperaSufijo = null; prefijo = null; continue; }
+        if (cicloDe(txt)){ cicloRes = cicloDe(txt); esperaSufijo = null; prefijo = null; continue; }
         if (esperaSufijo){ esperaSufijo.nombre += " " + txt; esperaSufijo.nivel = esGrupo(esperaSufijo.nombre) ? "grupo" : "area"; esperaSufijo = null; continue; }
         prefijo = prefijo ? prefijo + " " + txt : txt;
         continue;
       }
 
       // ---- tabla de unidades curriculares ----
-      if (/^\d - CICLO/.test(tn)){ soltarPendiente(); ciclo = txt; grupo = area = null; continue; }
+      if (cicloDe(txt)){ soltarPendiente(); ciclo = cicloDe(txt); grupo = area = null; continue; }
       if (esGrupo(txt)){ soltarPendiente(); grupo = txt; area = null; continue; }
       if (esArea(txt)){ soltarPendiente(); area = txt; continue; }
       let m;
@@ -716,7 +749,7 @@ function parseTexto(pages){
  *  que el resumen de avance del propio PDF, grupo por grupo. */
 function validar(e){
   if (!e.ucs.length || !e.resumen.length) return {ok:false, coinciden:0, total:0};
-  const clave = (c, g) => numCiclo(c) + "|" + sinTildes(g || "").toUpperCase().replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").trim();
+  const clave = (c, g) => numCiclo(c) + "|" + sinTildes(g || "").toUpperCase().replace(/\s*[-\/]\s*/g, "-").replace(/\s+/g, " ").trim();
   const suma = {};
   e.ucs.forEach(u => { if (u.final && u.final.fecha){ const k = clave(u.ciclo, u.grupo); suma[k] = (suma[k] || 0) + u.cr; } });
   const grupos = e.resumen.filter(r => r.nivel === "grupo");
@@ -904,10 +937,12 @@ function analizar(esc, plan, oriElegida){
   if (info.formato === "finales") avisos.push("Este PDF es la versión «Resultados Finales»: no distingue un curso aprobado con examen pendiente de una materia reprobada. Para verlo bien, bajá la escolaridad con «Resultados Finales e Intermedios».");
   if (info.carrera && !/COMUNICACI/.test(info.carrera)) avisos.push("Este PDF no parece de la Licenciatura en Comunicación. La malla y las previas de esta página son de Comunicación (plan 2019).");
   const anioIng = info.ingreso ? +info.ingreso.slice(-4) : null;
-  if (anioIng && anioIng < 2018) avisos.push("Ingresaste antes de 2018. Tu generación tiene otra malla, así que las previas y materias de esta página pueden no aplicarte.");
+  // Si la escolaridad dice su versión de plan, ya se sabe si la malla aplica; el año de ingreso solo se usa si no la dice.
+  const otroPlan = !!(info.plan && info.plan !== "2019");
+  if (anioIng && anioIng < 2018 && !info.plan) avisos.push("Ingresaste antes de 2018. Tu generación tiene otra malla, así que las previas y materias de esta página pueden no aplicarte.");
 
   return {
-    info: {...info, orientacion: ori, orientacion_nombre: ori ? plan.orientaciones[ori] : null, orientacion_detectada: oriDetectada, orientacion_cambiada: oriCambiada, seminario: OD ? OD.seminario : null, nota_seminario: OD ? OD.nota_seminario || null : null},
+    info: {...info, otro_plan: otroPlan, orientacion: ori, orientacion_nombre: ori ? plan.orientaciones[ori] : null, orientacion_detectada: oriDetectada, orientacion_cambiada: oriCambiada, seminario: OD ? OD.seminario : null, nota_seminario: OD ? OD.nota_seminario || null : null},
     tfgOpciones, tfgSugeridas,
     total: {min: tot.min, aprob: tot.aprob, pendiente: pendientes.reduce((s,u)=>s+u.cr,0)},
     ciclos, modulos, ucs, malla, egreso, tfg, avisos,
@@ -996,7 +1031,7 @@ const store = {
   del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
 };
 const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
-const VERSION = "2026-12-11";
+const VERSION = "2026-12-14";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
@@ -1015,7 +1050,7 @@ function datosTecnicos(){
   if (ULTIMO_ERROR) d.push("error: " + ULTIMO_ERROR);
   if (D){
     if (ULTIMO_ERROR) d.push("en pantalla (carga anterior):");
-    d.push(DEMO ? "viendo el ejemplo" : "formato: " + (D.info.formato || "?"), "orientación: " + (D.info.orientacion || "?"), "materias: " + D.ucs.length);
+    d.push(DEMO ? "viendo el ejemplo" : "formato: " + (D.info.formato || "?") + " · plan: " + (D.info.plan || "?"), "orientación: " + (D.info.orientacion || "?"), "materias: " + D.ucs.length);
     if (!DEMO && ESC) d.push("origen: " + (ESC.info.origen || "?"), "lector: " + ((ESC.diag && ESC.diag.lector) || "?"), "control: " + ((ESC.diag && ESC.diag.validacion) || "?"));
     if (!DEMO && ESC && ESC.diag && ESC.diag.tildes) d.push("tildes: " + ESC.diag.tildes);
     if (!DEMO && D.fuera_de_malla.length) d.push("fuera de malla: " + D.fuera_de_malla.slice(0, 6).join(" / "));
@@ -1057,7 +1092,13 @@ const EST = {
   aprobada:["✓ Aprobada","p-done"], pendiente_examen:["Examen pendiente","p-warn"], reprobada:["A recursar","p-bad"],
   disponible:["Podés cursarla","p-acc"], tfg:["Seminario TFG","p-acc"], bloqueada:["Te falta una previa","p-idle"], no_dicta:["No se dicta","p-idle"],
 };
-const ICONO = {aprobada:"✓", pendiente_examen:"◷", reprobada:"!", disponible:"+", tfg:"+", bloqueada:"⊘", no_dicta:"⊘"};
+const ICONO = {aprobada:"✓", pendiente_examen:"◷", reprobada:"!", disponible:"+", tfg:"+", bloqueada:"⊘", no_dicta:"⊘", ref:"–"};
+// Escolaridad de otro plan: la malla 2019 se muestra solo como referencia, sin sugerencias ni plan.
+const REF = () => !DEMO && !!(D && D.info && D.info.otro_plan);
+const EST_REF = {aprobada:["✓ Aprobada","p-ok"], reprobada:["Sin aprobar","p-bad"], ref:["No figura en tu escolaridad","p-idle"]};
+const vEst = m => !REF() || ["aprobada","pendiente_examen","reprobada"].includes(m.estado) ? m.estado : "ref";
+const estInfo = e => (REF() && EST_REF[e]) || EST[e];
+let mallaRefAbierta = false;
 const cicloAbierto = {};
 const PREVIA_TXT = {aprobada:"aprobada", cursada:"con el curso aprobado"};
 
@@ -1067,7 +1108,7 @@ const angosta = (() => { try { return matchMedia("(max-width: 640px)").matches; 
 const F = Object.assign({vista: angosta ? "lista" : "malla", mostrar:"todo", txt:""}, store.get("filtros", {}));
 let planAbierto = false;
 
-const plannable = m => m.estado === "disponible" || m.estado === "reprobada" || (m.estado === "tfg" && D.tfg.every(t => t.ok));
+const plannable = m => !REF() && (m.estado === "disponible" || m.estado === "reprobada" || (m.estado === "tfg" && D.tfg.every(t => t.ok)));
 const enPlan = m => plan.has(m.cod) && plannable(m);
 const nombreUC = u => u.nombre_malla || titulo(u.nombre);
 
@@ -1121,15 +1162,16 @@ function bar(min, a, p=0, q=0, thin=false){
 // ---------- Render ----------
 function render(){
   const I = D.info;
-  renderOriBar();
-  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · plan 2019 · ejemplo"
+  const OP = !DEMO && I.otro_plan;
+  renderPlanAviso(); renderOriBar();
+  renderMallaRef(OP);
+  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · ejemplo"
     : ["Licenciatura en Comunicación", I.orientacion_nombre && "Orientación " + I.orientacion_nombre, I.emision && "escolaridad del " + I.emision].filter(Boolean).join(" · ");
   $("#btnCargar").textContent = DEMO ? "Cargar mi escolaridad" : "Cargar otra";
   $("#btnBorrar").hidden = DEMO;
   const em = parseFecha(I.emision), dias = em ? Math.floor((Date.now() - em) / 864e5) : 0;
   const vieja = !DEMO && dias > 30;
   const avisos = [...D.avisos.map(a => `<p><b>${esc(a)}</b></p>`)];
-  if (!DEMO && D.info.formato === "finales") avisos.push(`<p><button type="button" class="linkish" data-ver-guia>Mirá cómo bajar la versión completa</button></p>`);
   if (!DEMO && ESC && ESC.diag && ESC.diag.validacion && ESC.diag.validacion !== "ok") avisos.push(`<p>Si algo no coincide, ${linkReportePDF("avisame acá")} y, si querés, adjuntá el PDF.</p>`);
   if (vieja) avisos.unshift(`<p><b>Tu escolaridad es del ${esc(I.emision)} (hace ${dias < 60 ? dias + " días" : Math.round(dias / 30) + " meses"}).</b> Si aprobaste algo después, bajala de nuevo de Bedelías y cargala acá para ver tu avance actualizado.</p>`);
   $("#loader").hidden = !DEMO && !avisos.length;
@@ -1141,6 +1183,7 @@ function render(){
     ? `<b>Estás viendo un ejemplo con un estudiante ficticio de ${esc(PLAN.orientaciones[ESC.ejemplo || "PER"])}.</b>
        <p>Subí tu certificado de escolaridad en PDF (el que bajás de Bedelías) y la página te muestra tu avance, qué te falta y qué podés cursar.
        También podés arrastrar el PDF a esta ventana.</p>
+       <p>Está hecha para el <b>plan 2019</b> de la Licenciatura en Comunicación. Si tenés un plan anterior, igual te muestro tu avance por ciclo según tu escolaridad.</p>
        <div class="cta-slot"></div>
        <div class="how">El PDF se lee en tu navegador y no se sube a ningún lado.</div>
        <div class="ejemplos" role="group" aria-label="Ver el ejemplo de otra orientación"><span>Ver ejemplo de:</span>${Object.entries(PLAN.orientaciones).map(([k,n]) =>
@@ -1150,10 +1193,22 @@ function render(){
   renderSummary(); renderNext(); renderMallaArea(); renderFaq(); renderEsc();
 }
 
+/** Escolaridad de otra versión del plan: se aclara qué se muestra y a quién consultar. */
+function renderPlanAviso(){
+  const el = $("#planAviso"), OP = !DEMO && D.info.otro_plan;
+  el.hidden = !OP;
+  if (!OP) return;
+  const mail = "mailto:bedelia@fic.edu.uy?subject=" + encodeURIComponent("Consulta sobre mi plan de estudios (Licenciatura en Comunicación)");
+  el.innerHTML = `<span class="lbl">Tu plan</span><span class="val">Plan ${esc(D.info.plan)}</span><span class="src">según tu escolaridad</span>
+    <span class="note"><b>Te muestro tu avance según tu escolaridad</b> (créditos por ciclo, por grupo y por área, y todas tus materias). La malla, con sus previas, módulos y sugerencias de materias, es del plan 2019 (en la escolaridad figura como «V.2019»), así que no aplica a tu plan: la dejo más abajo solo como referencia.</span>
+    <span class="note">Para saber qué materias te sirven en tu plan, o si podés pasarte al plan 2019, escribile a Bedelía. Si algo de tu escolaridad no se leyó bien, avisame.</span>
+    <span class="row"><a class="btn" href="${mail}">Escribir a Bedelía</a><a class="btn ghost" href="${FORM_PDF}" target="_blank" rel="noopener" data-reporte-pdf>Algo no se leyó bien<span class="vh"> (se abre en otra pestaña)</span></a></span>`;
+}
+
 function renderOriBar(){
   const el = $("#oriBar"), I = D.info;
-  el.hidden = DEMO;
-  if (DEMO) return;
+  el.hidden = DEMO || I.otro_plan;
+  if (el.hidden) return;
   const det = I.orientacion_detectada, nom = c => PLAN.orientaciones[c];
   const opciones = `<option value="">${det ? "La de mi escolaridad (" + esc(nom(det)) + ")" : "Sin elegir"}</option>`
     + Object.entries(PLAN.orientaciones).map(([k,n]) => `<option value="${k}"${I.orientacion_cambiada && I.orientacion === k ? " selected" : ""}>${esc(n)}</option>`).join("");
@@ -1197,7 +1252,8 @@ function renderSummary(){
     return `<div class="tramo">${bar(c.min, c.aprob, c.pendiente, p.c[n])}
       <div class="lab"><b>${CICLO[n]}</b><span class="mono">${c.aprob}/${c.min}</span></div><div class="st">${partes.join(" · ")}</div></div>`;
   }).join("");
-  const mods = Object.entries(D.modulos).map(([k,m]) => {
+  const OP = !DEMO && D.info.otro_plan;
+  const mods = OP ? ns.map(detalleCiclo).join("") : Object.entries(D.modulos).map(([k,m]) => {
     const f = faltaMod(k, p), n = materiasDeModulo(k).aprob.length;
     const st = m.aprob >= m.min ? `<span class="ok">✓ cubierto</span>` : f ? `<span class="need">${faltanCr(f)}</span>${materiasMinimas(k, f) ? ` · ${materiasTxt(materiasMinimas(k, f))}` : ""}` : `<span class="ok">cubierto</span> con lo pendiente${p.m[k] ? " y tu plan" : ""}`;
     return `<button type="button" class="mod" data-mod="${k}"><div class="k"><b>${k}</b><span>${m.aprob}/${m.min}</span></div><div class="nm">${esc(m.nombre)}</div>
@@ -1214,8 +1270,19 @@ function renderSummary(){
       <div class="ribbon" style="grid-template-columns:${ns.map(n => (D.ciclos[n].min || 1) + "fr").join(" ")}">${tramos}</div>
       <div class="legend"><span><i style="background:var(--fill-ok)"></i>Aprobados</span><span><i style="background:var(--fill-warn)"></i>Examen pendiente (${T.pendiente})</span>${p.cr ? `<span><i style="background:var(--plan)"></i>En tu plan (${p.cr})</span>` : ""}<span><i style="background:var(--ink);width:2px;border-radius:0"></i>Mínimo del ciclo</span></div>
     </div>
-    <div class="mods">${mods}</div>
-    <div class="foot">Tocá un módulo para ver qué materias lo suman, cuáles podés cursar para completarlo y cómo se cuenta.</div>`;
+    <div class="mods${OP ? " ciclos-det" : ""}">${mods}</div>
+    <div class="foot">${OP ? "Estos números salen del resumen de avance de tu escolaridad." : "Tocá un módulo para ver qué materias lo suman, cuáles podés cursar para completarlo y cómo se cuenta."}</div>`;
+}
+const nombreGrupo = g => /^COMUNES/.test(g) ? "Obligatorias (comunes)" : titulo(g);
+/** Un ciclo con sus grupos y las áreas que tienen mínimo, según el resumen de avance (para planes que no son el 2019). */
+function detalleCiclo(n){
+  const c = D.ciclos[n];
+  const fila = (nombre, min, aprob, sub) => { const f = Math.max(0, min - aprob);
+    return `<li${sub ? ' class="sub"' : ""}><span>${esc(nombre)}</span><span class="mono">${aprob}${min ? "/" + min : ""}${f ? ` · <span class="need">faltan ${f}</span>` : min ? ` <span class="ok">✓</span>` : ""}</span></li>`; };
+  const lis = c.grupos.map(g => fila(nombreGrupo(g.nombre), g.min, g.aprob) + g.areas.filter(a => a.min).map(a => fila(titulo(a.nombre), a.min, a.aprob, true)).join("")).join("");
+  const st = c.falta ? `<span class="need">${faltanCr(c.falta)}</span>${c.comunesFalta ? ` · <span class="bad">${c.comunesFalta} de obligatorias</span>` : ""}`
+    : c.comunesFalta ? `<span class="bad">faltan ${c.comunesFalta} obligatorios</span>` : `<span class="ok">✓ completo</span>`;
+  return `<div class="mod ciclo-det"><div class="k"><b>${CICLO[n]}</b><span>${c.aprob}/${c.min}</span></div>${bar(c.min, c.aprob, c.pendiente, 0, true)}<div class="st">${st}</div>${lis ? `<ul class="grupos">${lis}</ul>` : ""}</div>`;
 }
 function I_prom(){ const p = D.info.promedios || {}; return p.ponderado ? `<br>Promedio ponderado por créditos: <b class="mono">${Number(p.ponderado).toFixed(2)}</b>.` : ""; }
 
@@ -1239,7 +1306,15 @@ function renderNext(){
     b:`<ul>${oblig.map(u => { const m = D.malla.find(x => x.cod === u.cod);
       return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${reprobTxt(u.reprobaciones)}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
       <p class="hint">Sin estas no cerrás los créditos obligatorios del ciclo, aunque llegues al total con opcionales.</p>`});
-  const modsFalta = Object.entries(D.modulos).filter(([k]) => faltaMod(k, p) > 0);
+  const OP = !DEMO && D.info.otro_plan;
+  // Planes que no son el 2019: lo que falta en cada ciclo, por grupo y área, según el resumen de avance.
+  if (OP) [1,2,3].forEach(n => { const c = D.ciclos[n]; if (!c || (!c.falta && !c.comunesFalta)) return;
+    const gs = c.grupos.filter(g => g.min > g.aprob);
+    items.push({k: c.comunesFalta ? "bad" : "todo", t:`Completar ${CICLO[n]}`, s: faltanCr(Math.max(c.falta, c.comunesFalta)) + (c.comunesFalta ? ` · ${c.comunesFalta} de obligatorias` : ""),
+      b:`<ul>${gs.map(g => { const as = g.areas.filter(a => a.min > a.aprob);
+        return `<li><span>${esc(nombreGrupo(g.nombre))}${as.length ? `<span class="m"> · ${as.map(a => `${esc(titulo(a.nombre))}: ${a.min - a.aprob}`).join(" · ")}</span>` : ""}</span><span class="m">${faltanCr(g.min - g.aprob)}</span></li>`; }).join("")}</ul>
+        <p class="hint">Qué materias te sirven para cada grupo depende de tu plan. ${linkBedelia("Consultalo con Bedelía ›")}</p>`}); });
+  const modsFalta = OP ? [] : Object.entries(D.modulos).filter(([k]) => faltaMod(k, p) > 0);
   if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: ${faltanCr(f)}${n ? ` (${materiasTxt(n)})` : ""}`; }).join(" · "),
     b: modsFalta.map(([k,m]) => { const sug = sugerencias(x => x.mod_destino === k);
       return `<p class="hint"><b>${k} · ${esc(m.nombre)}</b>: tenés ${m.aprob} de ${m.min}${m.pendiente ? ` (+${m.pendiente} con examen pendiente)` : ""}. Algunas que podés cursar y suman acá:</p><ul>${sug.map(liMateria).join("") || `<li class="m">No encontré materias disponibles para este módulo.</li>`}</ul>
@@ -1250,9 +1325,9 @@ function renderNext(){
   const tfgExtra = (D.tfgOpciones.length ? `<p class="hint"><b>Elegís una opción:</b></p><ul>${D.tfgOpciones.map(o => `<li><span><span class="pill ${o.ok?"p-ok":"p-idle"}">${o.ok?"✓":"falta"}</span> ${esc(o.nombre)}</span><span class="m">${esc(o.txt)}</span></li>`).join("")}</ul>` : "")
     + (D.tfgSugeridas.length ? `<p class="hint">Se sugiere cursar antes: ${D.tfgSugeridas.map(x => `${esc(x.nombre)} ${x.ok ? "✓" : "(todavía no la tenés)"}`).join(", ")}.</p>` : "")
     + (D.info.nota_seminario ? `<p class="hint">${esc(D.info.nota_seminario)}</p>` : "");
-  if (tfgOk) items.push({k:"ok", t:"Anotate al " + sem, s:`Cumplís los ${D.tfg.length} requisitos de ingreso`,
+  if (tfgOk && !OP) items.push({k:"ok", t:"Anotate al " + sem, s:`Cumplís los ${D.tfg.length} requisitos de ingreso`,
     b: tfgLista + tfgExtra + `<p class="hint">Son dos seminarios obligatorios de 10 créditos (7.º y 8.º semestre) que cuentan para Graduación.</p>`});
-  if (!items.length) items.push({k:"ok", t:"No tenés pendientes urgentes", s:"Mirá abajo qué materias podés cursar", b:`<p class="hint">Revisá la barra de créditos de arriba para ver cuánto te falta en cada ciclo.</p>`});
+  if (!items.length) items.push({k:"ok", t:"No tenés pendientes urgentes", s: OP ? "Tenés cubiertos los mínimos de cada ciclo" : "Mirá abajo qué materias podés cursar", b:`<p class="hint">Revisá la barra de créditos de arriba para ver cuánto te falta en cada ciclo.</p>`});
   const firstTodo = items.findIndex(i => i.k === "todo" || i.k === "bad");
   $("#next").innerHTML = items.map((i, idx) => `<details${idx === firstTodo ? " open" : ""}><summary><span class="dot ${i.k}" aria-hidden="true"></span>
     <span><span class="t">${esc(i.t)}</span><br><span class="s">${esc(i.s)}</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${i.b}</div></details>`).join("");
@@ -1264,6 +1339,7 @@ function renderNext(){
   const pills = D.egreso.map(e => e.ok === true ? `<span class="pill p-ok">✓ ${esc(nom(e))}</span>`
     : e.ok === false ? `<span class="pill p-idle">${esc(nom(e))}${e.corto ? "" : ": pendiente"}</span>` : `<span class="pill p-warn">? ${esc(nom(e))}</span>`);
   if (!tfgOk) pills.push(`<span class="pill p-idle">Seminario de TFG: ${D.tfg.filter(t=>t.ok).length} de ${D.tfg.length} requisitos</span>`);
+  if (OP){ $("#checks").innerHTML = `<div class="top"><span class="eyebrow">Requisitos para recibirte</span><p class="hint">Además de los créditos, dependen de tu plan. ${linkBedelia("Consultalos con Bedelía ›")}</p></div>`; return; }
   $("#checks").innerHTML = `<div class="top"><span class="eyebrow">Requisitos para recibirte</span><div class="pills">${pills.join("")}</div></div>
     <details><summary>Ver detalle de los requisitos ›</summary>
       <h4>Además de los créditos</h4>
@@ -1279,16 +1355,37 @@ function seg(el, key, opts){
     el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderMalla(); };
 }
 
+/** Con una escolaridad de otro plan, la malla va al final, plegada y rotulada como referencia. */
+const MALLA_SIG = $("#bloqueMalla").nextElementSibling;
+function renderMallaRef(OP){
+  const blq = $("#bloqueMalla");
+  blq.parentNode.insertBefore(blq, OP ? $("#ayuda") : MALLA_SIG);
+  blq.classList.toggle("ref", OP);
+  $("#mallaTit").textContent = OP ? "Malla del plan 2019 (referencia)" : "Tu malla";
+  $("#mallaSub").textContent = OP ? "No es tu avance: ese está arriba, por ciclo." : "Tocá una materia para ver previas y detalles, o para sumarla a tu plan.";
+  const nota = $("#mallaRef");
+  nota.hidden = !OP; $("#mallaCuerpo").hidden = OP && !mallaRefAbierta;
+  if (!OP) return;
+  nota.innerHTML = `<p>Marco como aprobadas solo las materias que figuran igual en el plan 2019. Lo que cursaste en tu plan con otro nombre puede valer como equivalente: eso lo decide Bedelía.</p>
+    <button type="button" class="btn ghost" id="mallaVer" aria-expanded="${mallaRefAbierta}" aria-controls="mallaCuerpo">${mallaRefAbierta ? "Ocultar la malla" : "Ver la malla 2019"}</button>`;
+  $("#mallaVer").onclick = () => { mallaRefAbierta = !mallaRefAbierta; if (mallaRefAbierta) contar("ver-malla-referencia", "Abrió la malla 2019 de referencia (otro plan)"); renderMallaRef(true); };
+}
+
 function renderMallaArea(){
-  const ori = D.info.orientacion;
+  const ori = D.info.orientacion, R = REF();
   seg($("#fVista"), "vista", [["malla","Malla"],["lista","Lista"]]);
   seg($("#fMostrar"), "mostrar", [["todo","Todo"],["cursar","Para cursar"],["ori", ori ? "Mi orientación" : "Orientación"]]);
-  $("#keys").innerHTML = [["disponible","Podés cursarla"],["pendiente_examen","Examen pendiente"],["reprobada","A recursar"],["bloqueada","Falta previa o no se dicta"],["aprobada","Aprobada"]]
+  $("#fMostrar").hidden = R;
+  $("#keys").innerHTML = R
+    ? [["aprobada","Aprobada"],["pendiente_examen","Examen pendiente"],["reprobada","Sin aprobar"],["ref","No figura en tu escolaridad"]]
+      .map(([e,l]) => `<span class="chip mini s-${e}"><span class="ic" aria-hidden="true">${ICONO[e]}</span>${l}</span>`).join("")
+    : [["disponible","Podés cursarla"],["pendiente_examen","Examen pendiente"],["reprobada","A recursar"],["bloqueada","Falta previa o no se dicta"],["aprobada","Aprobada"]]
     .map(([e,l]) => `<span class="chip mini s-${e}"><span class="ic" aria-hidden="true">${ICONO[e]}</span>${l}</span>`).join("") + `<span class="chip mini plan"><span class="ic" aria-hidden="true">★</span>En tu plan</span>`;
   renderMalla();
 }
 
 function filtrar(m){
+  if (REF()) return !F.txt || normNombre(m.nombre + " " + m.cod).includes(normNombre(F.txt));
   if (F.mostrar === "cursar" && !plannable(m)) return false;
   if (F.mostrar === "ori" && !m.mi_ori && m.tipo !== "oblig") return false;
   if (F.txt){ const q = normNombre(F.txt); if (!normNombre(m.nombre + " " + m.cod).includes(q)) return false; }
@@ -1299,9 +1396,10 @@ function renderMalla(){
   const el = $("#malla");
   $("#fTxt").hidden = false;
   if (F.vista === "malla"){
-    const ficha = m => {
-      const cls = ["chip", "s-" + m.estado, enPlan(m) ? "plan" : "", filtrar(m) ? "" : "dim"].join(" ");
-      return `<button type="button" class="${cls}" data-cod="${esc(m.cod)}" title="${esc(m.nombre)} · ${EST[m.estado][0]}"><span class="ic" aria-hidden="true">${enPlan(m) ? "★" : ICONO[m.estado]}</span>${m.mi_ori ? `<span class="o${m.sugerida ? " sug" : ""}" title="${m.sugerida ? "Sugerida para tu orientación" : "De tu orientación"}">${esc(D.info.orientacion)}</span>` : ""}<span class="nm">${esc(m.nombre)}</span><span class="cr">${m.cr ?? "?"}</span></button>`;
+    const R = REF();
+    const ficha = m => { const e = vEst(m);
+      const cls = ["chip", "s-" + e, enPlan(m) ? "plan" : "", filtrar(m) ? "" : "dim"].join(" ");
+      return `<button type="button" class="${cls}" data-cod="${esc(m.cod)}" title="${esc(m.nombre)} · ${estInfo(e)[0]}"><span class="ic" aria-hidden="true">${enPlan(m) ? "★" : ICONO[e]}</span>${m.mi_ori && !R ? `<span class="o${m.sugerida ? " sug" : ""}" title="${m.sugerida ? "Sugerida para tu orientación" : "De tu orientación"}">${esc(D.info.orientacion)}</span>` : ""}<span class="nm">${esc(m.nombre)}</span><span class="cr">${m.cr ?? "?"}</span></button>`;
     };
     const orden = (a,b) => (b.sugerida - a.sugerida) || (b.mi_ori - a.mi_ori) || a.nombre.localeCompare(b.nombre);
     let html = "";
@@ -1316,28 +1414,29 @@ function renderMalla(){
           ${ob.length ? `<div class="kind">Obligatorias</div><div class="chips">${ob.map(ficha).join("")}</div>` : ""}
           ${op.length ? `<div class="kind">Opcionales</div><div class="chips">${op.map(ficha).join("")}</div>` : ""}</div></div>`;
       }
-      const completo = c && !c.falta && !c.comunesFalta;
+      const completo = !R && c && !c.falta && !c.comunesFalta;
       if (completo){
         const nAp = D.ucs.filter(u => u.ciclo_n === n && u.estado === "aprobada").length;
         const abierto = cicloAbierto[n] || !!F.txt;
         html += `<details class="fold" data-n="${n}"${abierto ? " open" : ""}><summary><h3>${CICLO[n]}</h3><span class="done">✓ Completo</span>
           <span class="mono" style="color:var(--muted);font-size:13px">${c.aprob}/${c.min} créditos · ${nAp} aprobadas</span><span class="more">${abierto ? "Ocultar" : "Ver"}</span></summary><div class="inner">${cuerpo}</div></details>`;
       } else {
-        html += `<div class="ciclo-h"><h3>${CICLO[n]}</h3>${c ? `<span class="mono">${c.aprob}/${c.min} créditos</span>` : ""}</div>${cuerpo}`;
+        html += `<div class="ciclo-h"><h3>${CICLO[n]}</h3>${c && !R ? `<span class="mono">${c.aprob}/${c.min} créditos</span>` : ""}</div>${cuerpo}`;
       }
     }
     el.innerHTML = html;
     el.querySelectorAll("details.fold").forEach(d => d.addEventListener("toggle", () => {
       cicloAbierto[d.dataset.n] = d.open; d.querySelector(".more").textContent = d.open ? "Ocultar" : "Ver"; }));
   } else {
-    const order = {reprobada:0, tfg:1, disponible:2, pendiente_examen:3, bloqueada:4, no_dicta:5, aprobada:6};
-    const rows = D.malla.filter(filtrar).sort((a,b) => (order[a.estado]-order[b.estado]) || (b.mi_ori - a.mi_ori) || (a.sem - b.sem) || a.nombre.localeCompare(b.nombre));
+    const order = {reprobada:0, tfg:1, disponible:2, pendiente_examen:3, bloqueada:4, no_dicta:5, ref:5, aprobada:6}, R = REF();
+    const rows = D.malla.filter(filtrar).sort((a,b) => (order[vEst(a)]-order[vEst(b)]) || (b.mi_ori - a.mi_ori) || (a.sem - b.sem) || a.nombre.localeCompare(b.nombre));
     const p = sumarPlan();
     el.innerHTML = `<div class="list">${rows.length ? rows.map(m => {
-      const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : EST[m.estado];
-      const need = (m.estado === "disponible" && m.mod_destino && faltaMod(m.mod_destino, p) > 0) ? `<span class="tag need">suma a ${m.mod_destino}</span>` : "";
-      const meta = [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.mod_destino, m.faltan.length ? "falta: " + m.faltan.map(f => f.nombre).join(", ") : "", m.nota].filter(Boolean).map(esc).join(" · ");
-      return `<button type="button" class="item" data-cod="${esc(m.cod)}"><span class="nm">${esc(m.nombre)}${m.mi_ori ? `<span class="tag mine">${esc(D.info.orientacion)}</span>` : ""}${need}</span>
+      const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : estInfo(vEst(m));
+      const need = (!R && m.estado === "disponible" && m.mod_destino && faltaMod(m.mod_destino, p) > 0) ? `<span class="tag need">suma a ${m.mod_destino}</span>` : "";
+      const meta = R ? [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.nota].filter(Boolean).map(esc).join(" · ")
+        : [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.mod_destino, m.faltan.length ? "falta: " + m.faltan.map(f => f.nombre).join(", ") : "", m.nota].filter(Boolean).map(esc).join(" · ");
+      return `<button type="button" class="item" data-cod="${esc(m.cod)}"><span class="nm">${esc(m.nombre)}${m.mi_ori && !R ? `<span class="tag mine">${esc(D.info.orientacion)}</span>` : ""}${need}</span>
         <span class="side"><span class="pill ${cls}">${lbl}</span><span class="cr">${m.cr ?? "?"} cr</span></span><span class="meta">${meta}</span></button>`;
     }).join("") : `<div class="empty">No hay materias con esos filtros.</div>`}</div>`;
   }
@@ -1364,6 +1463,8 @@ function renderFaq(){
   const o = D.info.orientacion_nombre;
   const guia = $("#guiaPdf");
   const pasos = guia ? guia.querySelector(".pasos").outerHTML + guia.querySelector(".nota-guia").outerHTML : "";
+  const OP = !DEMO && D.info.otro_plan;
+  const solo2019 = /^¿Qué son los módulos|^¿Cómo cuenta mi orientación|^¿Qué es una previa|^¿Qué necesito además|^¿Cuándo puedo hacer el Seminario/;
   const qs = [
     ["¿Cómo bajo mi escolaridad de Bedelías?", pasos],
     ["¿Qué es un crédito y cuántos necesito?", `<p>Cada materia vale una cantidad de créditos (un crédito equivale a unas 15 horas de trabajo, entre clases y estudio). Para recibirte necesitás <b>360 créditos</b>, repartidos de forma que cumplas los mínimos de cada ciclo y de cada módulo.</p>`],
@@ -1382,7 +1483,7 @@ function renderFaq(){
     ["¿Mis datos se suben a algún lado?", `<p>No. El PDF se lee en tu navegador y lo que ves queda guardado solo en este dispositivo. Con «Borrar mis datos» lo eliminás.</p>
       <p>Lo único que se cuenta, de forma anónima y sin cookies, es cuántas personas entran y qué acciones usan (por ejemplo, «se cargó un PDF» o «se descargó el Excel»). Nunca tu nombre, tus notas ni el contenido de tu escolaridad.</p>`],
   ];
-  $("#faq").innerHTML = qs.map(([q,a]) => `<details><summary><span class="dot info" aria-hidden="true"></span><span class="t">${q}</span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${a}</div></details>`).join("");
+  $("#faq").innerHTML = qs.filter(([q]) => !(OP && solo2019.test(q))).map(([q,a]) => `<details><summary><span class="dot info" aria-hidden="true"></span><span class="t">${q}</span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${a}</div></details>`).join("");
 }
 
 function renderEsc(){
@@ -1391,10 +1492,11 @@ function renderEsc(){
   for (const u of D.ucs){
     if (u.ciclo !== ciclo){ ciclo = u.ciclo; html += `<tr class="grp"><td colspan="4">${esc(titulo(String(ciclo).replace(/^\d - /,"")))}</td></tr>`; }
     const [l,c] = est[u.estado];
-    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${esc(titulo(u.grupo))} · ${esc(titulo(u.area))}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}${u.cod ? "" : " · fuera de la malla actual"}</div></td>
+    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${esc(titulo(u.grupo))} · ${esc(titulo(u.area))}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}${u.cod || D.info.otro_plan ? "" : " · fuera de la malla actual"}</div></td>
       <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${u.fecha_final || u.fecha_curso || "–"}</td></tr>`;
   }
   $("#tEsc").innerHTML = html + "</tbody>";
+  if (!DEMO && D.info.otro_plan) $("#escBox").open = true;
 }
 
 // ---------- Detalle de módulo ----------
@@ -1446,7 +1548,8 @@ function abrirModulo(k){
 function abrir(cod, volverA){
   const m = D.malla.find(x => x.cod === cod); if (!m) return;
   const ucs = D.ucs.filter(u => u.cod === cod);
-  const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : EST[m.estado];
+  const R = REF();
+  const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : estInfo(vEst(m));
   const oris = m.ori.map(o => PLAN.orientaciones[o]).join(", ") || "Ninguna";
   const act = {EXT:"extensión", INV:"investigación", PPP:"práctica preprofesional"};
   $("#detBody").innerHTML = `
@@ -1456,15 +1559,15 @@ function abrir(cod, volverA){
     <dl class="facts">
       <div><dt>Créditos</dt><dd class="mono">${m.cr ?? "sin dato"}</dd></div>
       <div><dt>Semestre</dt><dd>${m.sem}.º · ${CICLO[m.ciclo_n]}</dd></div>
-      <div><dt>Suma a</dt><dd>${esc(m.mod_destino || "sin dato")}${m.dudoso ? " (a confirmar)" : m.mi_ori && m.mod !== "PI" ? " (tu orientación)" : ""}</dd></div>
+      ${R ? "" : `<div><dt>Suma a</dt><dd>${esc(m.mod_destino || "sin dato")}${m.dudoso ? " (a confirmar)" : m.mi_ori && m.mod !== "PI" ? " (tu orientación)" : ""}</dd></div>`}
       <div><dt>Orientaciones</dt><dd>${esc(oris)}</dd></div>
     </dl>
-    ${m.prev.length ? `<h4>Previas</h4><ul>${m.prev.map(x => `<li><span class="pill ${x.ok?"p-ok":"p-bad"}">${x.ok?"✓":"✗"}</span> ${esc(x.nombre)} ${PREVIA_TXT[x.tipo]}</li>`).join("")}</ul>` : `<h4>Previas</h4><p>La malla no indica previas.</p>`}
+    ${m.prev.length ? `<h4>Previas${R ? " en el plan 2019" : ""}</h4><ul>${m.prev.map(x => `<li>${R ? "" : `<span class="pill ${x.ok?"p-ok":"p-bad"}">${x.ok?"✓":"✗"}</span> `}${esc(x.nombre)} ${PREVIA_TXT[x.tipo]}</li>`).join("")}</ul>` : `<h4>Previas</h4><p>La malla no indica previas.</p>`}
     ${m.act.length ? `<h4>Acredita</h4><p>${m.act.map(a => act[a]).join(", ")}</p>` : ""}
-    ${m.sugerida ? `<p><span class="pill p-acc">Sugerida para tu orientación</span></p>` : ""}
+    ${m.sugerida && !R ? `<p><span class="pill p-acc">Sugerida para tu orientación</span></p>` : ""}
     ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
     ${m.nota ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
-    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(EST[u.estado][0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
     <div class="cta">${plannable(m) ? `<button type="button" class="btn ${plan.has(m.cod) ? "" : "primary"}" id="detPlan">${plan.has(m.cod) ? "Quitar de mi plan" : "Agregar a mi plan"}</button>` : ""}</div>`;
   $("#detX").onclick = () => $("#det").close();
   if (volverA){ const v = document.createElement("button"); v.type = "button"; v.className = "linkish back"; v.textContent = "‹ Volver a " + volverA;
@@ -1482,6 +1585,7 @@ document.addEventListener("click", e => {
   if (r){ r.href = urlReporte(r.dataset.reporte || ""); contar("reportar-error", "Tocó Error o sugerencia"); }
   const b = e.target.closest('a[href^="https://fic.edu.uy/bedelia"]');
   if (b) contar("consultar-bedelia", "Tocó Consultar a Bedelía");
+  if (e.target.closest('a[href^="mailto:bedelia"]')) contar("mail-bedelia-plan", "Tocó Escribir a Bedelía (otro plan)");
 }, true);
 document.addEventListener("click", e => {
   const mo = e.target.closest("[data-mod]");
@@ -1536,6 +1640,7 @@ async function leerPDF(file){
     $("#anuncio").textContent = `Escolaridad cargada: ${D.ucs.length} materias, ${D.total.aprob} de ${D.total.min} créditos.`;
     contar("pdf-cargado-" + (esc.info.formato || "desconocido"), "PDF cargado (" + (esc.info.formato || "?") + ")");
     if (esc.info.origen !== "original") contar(`pdf-origen-${esc.info.origen}`, "PDF cargado: " + esc.info.origen);
+    if (D.info.otro_plan) contar("pdf-otro-plan-" + D.info.plan, "PDF de otro plan (" + D.info.plan + ")");
     if (esc.diag.lector === "contenido") contar("pdf-lector-contenido", "Se usó el lector por contenido");
     if (esc.diag.validacion && esc.diag.validacion !== "ok") contar("pdf-lectura-dudosa", "La lectura no cuadró con el resumen de avance");
     window.scrollTo({top:0, behavior:"smooth"});
@@ -1550,18 +1655,12 @@ async function leerPDF(file){
       ? "No encontré materias en ese PDF. Tiene que ser el certificado de escolaridad de Bedelías (mejor «Resultados Finales e Intermedios»)."
       : "No pude leer el PDF. Probá bajarlo de nuevo desde Bedelías y volvé a subirlo.")
       + (ULTIMO_PDF && ULTIMO_PDF.pareceEscolaridad && /^reexportado/.test(ULTIMO_PDF.origen || "") ? " Este archivo no es el original de Bedelías: se volvió a guardar con otro programa. Si podés, bajalo de nuevo directo desde Bedelías y subilo sin abrirlo ni guardarlo antes." : "")
-      + ` <button type="button" class="linkish" data-ver-guia>Mirá cómo bajarla correctamente</button>.`
       + " Si es el PDF correcto y sigue sin leerse, " + linkReportePDF("avisame que no se pudo leer") + ".";
     $("#loader").hidden = false;
   }
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-abrir-pdf]")) $("#pdf").click(); });
-document.addEventListener("click", e => {
-  if (!e.target.closest("[data-ver-guia]")) return;
-  const g = $("#guiaPdf"); $("#loader").hidden = false; g.open = true;
-  g.scrollIntoView({behavior: "smooth", block: "start"}); g.querySelector("summary").focus();
-  contar("ver-guia-pdf", "Abrió la guía para bajar la escolaridad");
-});
+$("#guiaPdf").addEventListener("toggle", e => { if (e.target.open) contar("ver-guia-pdf", "Abrió la guía para bajar la escolaridad"); });
 $("#pdf").addEventListener("change", e => { const f = e.target.files[0]; if (f) leerPDF(f); e.target.value = ""; });
 let dragN = 0;
 addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types||[])].includes("Files")){ dragN++; document.body.classList.add("dragging"); } });
@@ -1589,10 +1688,10 @@ $("#btnXlsx").onclick = async () => {
       res.push({"Ciclo": CICLO[n], "Grupo / área": "TOTAL DEL CICLO", "Mínimo": c.min, "Aprobados": c.aprob, "Faltan": c.falta});
       c.grupos.forEach(g => { res.push({"Ciclo": CICLO[n], "Grupo / área": titulo(g.nombre), "Mínimo": g.min, "Aprobados": g.aprob, "Faltan": Math.max(0, g.min - g.aprob)});
         g.areas.forEach(a => res.push({"Ciclo": CICLO[n], "Grupo / área": "   " + titulo(a.nombre), "Mínimo": a.min, "Aprobados": a.aprob, "Faltan": Math.max(0, a.min - a.aprob)})); }); }
-    Object.entries(D.modulos).forEach(([k,m]) => res.push({"Ciclo": "Módulo", "Grupo / área": `${k} · ${m.nombre}`, "Mínimo": m.min, "Aprobados": m.aprob, "Faltan": Math.max(0, m.min - m.aprob)}));
+    if (!D.info.otro_plan) Object.entries(D.modulos).forEach(([k,m]) => res.push({"Ciclo": "Módulo", "Grupo / área": `${k} · ${m.nombre}`, "Mínimo": m.min, "Aprobados": m.aprob, "Faltan": Math.max(0, m.min - m.aprob)}));
     res.push({"Ciclo": "TOTAL DEL PLAN", "Grupo / área": "", "Mínimo": D.total.min, "Aprobados": D.total.aprob, "Faltan": Math.max(0, D.total.min - D.total.aprob)});
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(res), "Resumen");
-    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.malla.map(m => ({"Código": m.cod, "Materia": m.nombre, "Créditos": m.cr ?? "", "Módulo": m.mod || "", "Semestre": m.sem,
+    if (!D.info.otro_plan) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.malla.map(m => ({"Código": m.cod, "Materia": m.nombre, "Créditos": m.cr ?? "", "Módulo": m.mod || "", "Semestre": m.sem,
       "Tipo": m.tipo === "oblig" ? "Obligatoria" : "Opcional", "Orientaciones": m.ori.join(", "), "Previas": m.prev.map(x => `${x.nombre} (${x.tipo})`).join("; "),
       "Estado": (enPlan(m) ? "En mi plan" : EST[m.estado][0]), "Observaciones": m.nota || ""}))), "Malla");
     const data = X.write(wb, {bookType:"xlsx", type:"array"});
