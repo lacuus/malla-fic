@@ -131,6 +131,7 @@ details.guia .nota-guia{margin:10px 0 0;font-size:13px;color:var(--muted);max-wi
 .oribar .note{flex-basis:100%;font-size:13px;color:var(--muted)}
 .oribar .note b{color:var(--ink)}
 .oribar .row{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+#planAviso.neutro{background:var(--surface);border-color:var(--line)}
 .plan-tag{display:inline-block;vertical-align:middle;margin-left:8px;font:600 12px/1 var(--f-mono);padding:5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
 .mods.ciclos-det{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mod.ciclo-det{cursor:default}
@@ -184,6 +185,22 @@ section.block{margin-top:34px}
 .block-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .block-head p{margin:0;color:var(--muted);font-size:14px}
 .next{display:flex;flex-direction:column;gap:8px}
+.fechas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fechas>li{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.fechas .dia{display:flex;flex-direction:column;align-items:center;line-height:1.05;border-radius:8px;background:var(--sunk);padding:6px 0}
+.fechas .dia b{font-size:20px;font-family:var(--f-mono)}
+.fechas .dia span{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.fechas .ahora .dia{background:var(--accent-soft)} .fechas .ahora .dia span,.fechas .ahora .dia b{color:var(--accent)}
+.fechas .t{font-weight:600}
+.fechas .s{color:var(--muted);font-size:14px}
+.fechas .det{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted);max-width:420px}
+.fechas .det li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.fechas .det li span:last-child{white-space:nowrap;color:var(--ink)}
+#fechasSub a{color:var(--accent)}
+.fechas .cuando{font-size:13px;color:var(--muted);white-space:nowrap;text-align:right}
+.fechas .ahora .cuando{color:var(--accent);font-weight:600}
+.fechas .vacio{display:block;color:var(--muted)}
+@media (max-width:520px){.fechas>li{grid-template-columns:44px 1fr}.fechas .cuando{grid-column:2;text-align:left}}
 .next details{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .next summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 16px}
 .next summary::-webkit-details-marker{display:none}
@@ -269,11 +286,12 @@ details.fold .inner{padding:0 16px 6px}
 
 /* Lista */
 .list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
-.item{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;width:100%}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;width:100%}
 .item:last-child{border-bottom:0}
 .item:hover{background:var(--sunk)}
 .item .nm{font-weight:600;min-width:0}
-.item .meta{grid-column:1/2;font-size:13px;color:var(--muted)}
+.item .meta{grid-column:1/2;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media (max-width:360px){.item .side .pill{white-space:normal;text-align:right;max-width:110px}}
 .item .side{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .item .cr{font-family:var(--f-mono);font-size:13px}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--sunk);color:var(--muted);margin-left:4px;vertical-align:1px}
@@ -425,6 +443,11 @@ footer a{color:var(--accent)}
     <div class="checks" id="checks"></div>
   </section>
 
+  <section class="block" id="bloqueFechas">
+    <div class="block-head"><h2>Próximas fechas</h2><p id="fechasSub"></p></div>
+    <ul class="fechas" id="fechas"></ul>
+  </section>
+
   <section class="block" id="bloqueMalla">
     <div class="block-head"><h2 id="mallaTit">Tu malla</h2><p id="mallaSub">Tocá una materia para ver previas y detalles, o para sumarla a tu plan.</p></div>
     <div class="ref-nota" id="mallaRef" hidden></div>
@@ -485,6 +508,14 @@ footer a{color:var(--accent)}
 <dialog id="det" aria-labelledby="detTitle"><div class="det" id="detBody"></div></dialog>
 
 <script>
+const CALENDARIO = {"anio": 2027, "url": "https://fic.edu.uy/node/5954", "eventos": [{"titulo": "Inscripción a exámenes de febrero", "tipo": "inscripcion", "desde": "2027-01-25"}, {"titulo": "Exámenes de febrero", "tipo": "examenes", "desde": "2027-02-01", "hasta": "2027-03-06", "inscripciones_desde": "2027-01-25", "tramos": [["2027-02-01", "2027-02-20"], ["2027-03-01", "2027-03-06"]]}, {"titulo": "Inscripción a cursos del 1.er semestre", "tipo": "inscripcion", "desde": "2027-02-12", "hasta": "2027-03-05", "detalle": [["Obligatorias y opcionales", "2027-02-12", "2027-02-26"], ["Obligatorias del Ciclo Inicial", "2027-02-12", "2027-03-05"], ["Electivas (semana común)", "2027-02-12", "2027-02-24"], ["Sorteo de las que tienen cupo", "2027-03-02", "2027-03-04"]]}, {"titulo": "Inscripción a carreras (1.er período)", "tipo": "ingreso", "desde": "2027-02-03", "hasta": "2027-02-24"}, {"titulo": "Curso Introductorio (generación de ingreso)", "tipo": "ingreso", "desde": "2027-03-01", "hasta": "2027-03-05"}, {"titulo": "Cursos del 1.er semestre", "tipo": "cursos", "desde": "2027-03-08", "hasta": "2027-06-26"}, {"titulo": "Inscripción a exámenes de julio", "tipo": "inscripcion", "desde": "2027-06-21"}, {"titulo": "Exámenes de julio", "tipo": "examenes", "desde": "2027-06-28", "hasta": "2027-07-25", "inscripciones_desde": "2027-06-21"}, {"titulo": "Inscripción a carreras (2.º período)", "tipo": "ingreso", "desde": "2027-06-29", "hasta": "2027-07-19"}, {"titulo": "Inscripción a cursos del 2.º semestre", "tipo": "inscripcion", "desde": "2027-07-12", "hasta": "2027-07-30", "detalle": [["Obligatorias y opcionales", "2027-07-12", "2027-07-23"], ["Obligatorias del Ciclo Inicial", "2027-07-12", "2027-07-30"], ["Electivas (semana común)", "2027-07-14", "2027-07-23"], ["Sorteo de las que tienen cupo", "2027-07-27", "2027-07-29"]]}, {"titulo": "Curso Introductorio (generación de ingreso)", "tipo": "ingreso", "desde": "2027-07-26", "hasta": "2027-07-30"}, {"titulo": "Cursos del 2.º semestre", "tipo": "cursos", "desde": "2027-08-02", "hasta": "2027-11-20"}, {"titulo": "Inscripción a exámenes de diciembre", "tipo": "inscripcion", "desde": "2027-11-23"}, {"titulo": "Exámenes de diciembre", "tipo": "examenes", "desde": "2027-11-29", "hasta": "2027-12-23", "inscripciones_desde": "2027-11-23"}]};
+</script>
+
+<script>
+const PLANES = {"BIB": {"carrera": "Licenciatura en Bibliotecología", "actualizada": "30/4/2026", "plan": "2012", "ciclos": {"1": {"nombre": "Ciclo Inicial", "sems": [1, 2]}, "2": {"nombre": "Ciclo Intermedio", "sems": [3, 4, 5, 6]}, "3": {"nombre": "Ciclo de Graduación", "sems": [7, 8]}}, "creditos_totales": 360, "url": "https://mallas-curriculares.fic.edu.uy/index.php/licenciatura-en-bibliotecologia/", "electivas_url": "https://docs.google.com/spreadsheets/d/1LtWLziV6krSRWhSnrVW3VuXS8IJpu4PPf-qnVtNkkKo", "modulos": {"DIC": "Disciplinas complementarias", "FTC": "Fundamentos teórico – conceptuales y contexto de la disciplina y la profesión", "FCS": "Fuentes, colecciones y servicios de información", "DDA": "Documentación digital y aplicación de las TIC", "DAR": "Descripción, análisis y recuperación de la información", "ICI": "Investigación en la ciencia de la información", "ALA": "Alfabetización académica", "AIN": "Actividades integradoras", "PPG": "Políticas públicas, planificación y gestión en unidades de información"}, "egreso": {"ppp": 18, "opcionales": 79, "optativas": 30, "electivas": 5, "investigacion": 5, "extension": 5, "tfg_cr": 30, "tfg_minimo_para_defender": 330}, "materias": [{"nombre": "Historia de las Ideas", "cr": 8, "mod": "DIC", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "403", "nota": "El/la estudiante deberá optar entre esta unidad y Proceso Cultural del Uruguay", "alterna_con": "Proceso Cultural del Uruguay"}, {"nombre": "Introducción a la Bibliotecología y Ciencia de la Información", "cr": 8, "mod": "FTC", "sem": 1, "ciclo": 1, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Introducción a la Epistemología", "cr": 8, "mod": "FTC", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "4030"}, {"nombre": "Historia de los Documentos", "cr": 8, "mod": "FTC", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "B101"}, {"nombre": "Curso Introductorio", "cr": 2, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "4022"}, {"nombre": "Introducción a la Universidad", "cr": 4, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "4020"}, {"nombre": "Taller de Producción Académica Estudiantil", "cr": 4, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "TPAE", "nota": "El/la estudiante puede optar por cursarla en cualquiera de los dos semestres", "sems": [1, 2]}, {"nombre": "Comprensión Lectora y Escritura en Español", "cr": 2, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "5033", "nota": "Existe una prueba de Comprensión Lectora que se puede realizar al comienzo del primer semestre y que es obligatorio aprobar para avanzar en los ciclos de las carreras. Los/las estudiantes que no la aprueben tienen la posibilidad de realizar este curso.", "condicional": "Solo si no aprobás la prueba de Comprensión Lectora del primer semestre."}, {"nombre": "Metodología de la Investigación en Información y Comunicación", "cr": 8, "mod": "FTC", "sem": 2, "ciclo": 1, "tipo": "oblig", "cod": "4043"}, {"nombre": "Taller la Biblioteca y la Comunidad", "cr": 3, "mod": "FTC", "sem": 2, "ciclo": 1, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Fundamentos de Inteligencia Artificial", "cr": 6, "mod": "DDA", "sem": 2, "ciclo": 1, "tipo": "oblig", "cod": "26012"}, {"nombre": "Proceso Cultural del Uruguay", "cr": 8, "mod": "DIC", "sem": 2, "ciclo": 1, "tipo": "oblig", "cod": "402", "nota": "El/la estudiante deberá optar entre esta unidad e Historia de las Ideas", "alterna_con": "Historia de las Ideas"}, {"nombre": "Metodología del Trabajo Bibliográfico", "cr": 8, "mod": "FCS", "sem": 2, "ciclo": 1, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Referencia y Servicios al Usuario", "cr": 8, "mod": "FCS", "sem": 2, "ciclo": 1, "tipo": "oblig"}, {"nombre": "Estadística Básica", "cr": 8, "mod": "ICI", "sem": 3, "ciclo": 2, "tipo": "oblig", "cod": "4040"}, {"nombre": "Organización del Conocimiento I", "cr": 8, "mod": "DAR", "sem": 3, "ciclo": 2, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Descripción y Acceso I", "cr": 12, "mod": "DAR", "sem": 3, "ciclo": 2, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Comprensión Lectora en Inglés", "cr": 6, "mod": "DIC", "sem": 3, "ciclo": 2, "tipo": "oblig", "cod": "CLP"}, {"nombre": "Diseño Asistido de Software", "cr": 6, "mod": "DDA", "sem": 3, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Diseño y Análisis", "cr": 8, "mod": "ICI", "sem": 4, "ciclo": 2, "tipo": "oblig", "cod": "4044"}, {"nombre": "Taller Integrador de Análisis de la Información", "cr": 3, "mod": "DAR", "sem": 4, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Fuentes de Información Especializada", "cr": 8, "mod": "FCS", "sem": 4, "ciclo": 2, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Administración en Unidades de Información I", "cr": 9, "mod": "PPG", "sem": 4, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Descripción y Acceso II", "cr": 8, "mod": "DAR", "sem": 5, "ciclo": 2, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Organización del Conocimiento II", "cr": 8, "mod": "DAR", "sem": 5, "ciclo": 2, "tipo": "oblig", "nota": "Unidad curricular obligatoria para las PPP"}, {"nombre": "Taller de Fuentes de Información en Ciencias Sociales y Humanidades", "cr": 3, "mod": "FCS", "sem": 5, "ciclo": 2, "tipo": "oblig", "nota": "El/la estudiante debe optar entre esta unidad o Taller de Fuentes de Información en Ciencia y Tecnología", "alterna_con": "Taller de Fuentes de Información en Ciencia y Tecnología"}, {"nombre": "Taller de Fuentes de Información en Ciencia y Tecnología", "cr": 3, "mod": "FCS", "sem": 5, "ciclo": 2, "tipo": "oblig", "nota": "El/la estudiante debe optar entre esta unidad o Taller de Fuentes de Taller de Fuentes de Información en Ciencias Sociales y Humanidades", "alterna_con": "Taller de Fuentes de Información en Ciencias Sociales y Humanidades"}, {"nombre": "Historia de la Ciencia", "cr": 8, "mod": "DIC", "sem": 5, "ciclo": 2, "tipo": "oblig", "cod": "B501"}, {"nombre": "Taller de Bibliotecas Escolares", "cr": 4, "mod": "PPG", "sem": 5, "ciclo": 2, "tipo": "oblig", "nota": "El/la estudiante debe optar por esta unidad y Taller de Bibliotecas Universitarias y Especializadas", "alterna_con": "Taller de Bibliotecas Universitarias y Especializadas"}, {"nombre": "Taller de Elaboración de Tesauros", "cr": 4, "mod": "DAR", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Taller de Recuperación Electrónica", "cr": 4, "mod": "DAR", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Formación y Desarrollo de Colecciones", "cr": 8, "mod": "FCS", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Bases de Datos", "cr": 8, "mod": "DDA", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Estudios de Usuarios de Información", "cr": 8, "mod": "ICI", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Administración en Unidades de Información II", "cr": 9, "mod": "PPG", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Práctica Preprofesional", "cr": 9, "mod": "AIN", "sem": 6, "ciclo": 2, "tipo": "oblig", "tramos": [6, 7], "cr_total": 18, "act": ["PPP"]}, {"nombre": "Documentación Audiovisual", "cr": 8, "mod": "DAR", "sem": 7, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Colecciones Digitales", "cr": 6, "mod": "DDA", "sem": 7, "ciclo": 3, "tipo": "oblig", "nota": "El/la estudiante debe optar por esta unidad e Introducción a la Preservación Digital", "alterna_con": "Introducción a la Preservación Digital"}, {"nombre": "Introducción a la Preservación Digital", "cr": 6, "mod": "DDA", "sem": 7, "ciclo": 3, "tipo": "oblig", "nota": "El/la estudiante debe optar por esta unidad y Colecciones Digitales", "alterna_con": "Colecciones Digitales"}, {"nombre": "Planeamiento en el Área de la Información", "cr": 9, "mod": "PPG", "sem": 7, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Taller de Bibliotecas Universitarias y Especializadas", "cr": 4, "mod": "PPG", "sem": 7, "ciclo": 3, "tipo": "oblig", "nota": "El/la estudiante debe optar entre esta unidad y Taller de Bibliotecas Escolares", "alterna_con": "Taller de Bibliotecas Escolares"}, {"nombre": "Redes y Sistemas", "cr": 8, "mod": "DDA", "sem": 8, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Trabajo Final de Grado", "cr": 30, "mod": "ALA", "sem": 8, "ciclo": 3, "tipo": "oblig", "tfg": true, "dudoso": "La malla web lo pone en ALA; en Archivología está en AIN (Actividades integradoras)."}], "optativas": [{"nombre": "Curso-Taller de Extensión Universitaria", "cr": 6, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Proyecto Byblos", "cr": 3, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O651"}, {"nombre": "Edición de Documentos Digitales", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "EDI"}, {"nombre": "Biblioterapia", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "BTP"}, {"nombre": "La Entrevista y el Trabajo de Referencia", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"], "nota": "No se dicta en 2026. Se ofrecerá bienalmente a partir de 2027."}, {"nombre": "Sistemas Integrados de Gestión de Bibliotecas y Proyectos en Software Libre", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Alfabetización en Información", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"], "cod": "O136"}, {"nombre": "Gestión Cultural en Unidades de Información", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"], "cod": "GCUI"}, {"nombre": "Terminología", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "TER"}, {"nombre": "Métodos de la Terminología para el Desarrollo de Trabajos Finales de Grado", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Ciencia, Tecnología y Sociedad", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1606"}, {"nombre": "Introducción al Estudio del Audiovisual", "cr": 7, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "6001"}, {"nombre": "Fotografía Cinematográfica", "cr": 9, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Teoría del Cine y Medios Audiovisuales", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "4204"}, {"nombre": "Comunicación Sonora", "cr": 6, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "4203"}, {"nombre": "Tecnología Aplicada al Sonido", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1240"}, {"nombre": "EFI Aproximación al Diseño participativo de aplicaciones educativas", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Taller de Escritura y Defensa de Trabajos Finales en el Grado", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"], "cod": "2403"}, {"nombre": "Conservación II: Introducción a la restauración documental", "cr": 6, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Investigación archivística en Derechos Humanos", "cr": 6, "tipo": "opt", "dictado": "8", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Función de Adquisición Archivística", "cr": 6, "tipo": "opt", "dictado": "8", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Taller de Profundización en el Uso de Clasificación Decimal de Dewey", "cr": 4, "tipo": "opt", "dictado": "8", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Ciudadanía en Entornos Digitales", "cr": 8, "tipo": "opt", "dictado": "7", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "25CED"}, {"nombre": "Psicología Aplicada al Trabajo en Equipo para Profesionales de la Información", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"], "cod": "24PAT", "nota": "Se dicta en semestre par durante 2026"}, {"nombre": "Tecnologías para la preservación audiovisual I", "cr": 8, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "24035"}, {"nombre": "Tecnologías para la preservación audiovisual II", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "24036"}, {"nombre": "Seminario Herramientas Metodológicas para el Trabajo Final de Grado", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Cualitativa I", "cr": 9, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1112"}, {"nombre": "Laboratorio de Proyectos de Extensión", "cr": 12, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O6002", "nota": "Acredita como extensión", "act": ["EXT"]}, {"nombre": "Planificación y Gestión Museística", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Fundamentos de la Extensión Universitaria", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Historia Institucional del Uruguay", "cr": 8, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Tutorías Entre Pares", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1653"}, {"nombre": "Taller de Metodología Cuantitativa", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "24010"}, {"nombre": "Introducción a la Ciencia de Datos", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Ética de la Información y la Comunicación", "cr": 6, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26006"}, {"nombre": "Cartografías sobre la lectura", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26002"}, {"nombre": "Pensamiento Crítico e Información Documental", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26011"}, {"nombre": "Inteligencia Artificial Avanzada", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26007"}, {"nombre": "Taller de Introducción a la Museología Crítica. Memoria Colectiva y Conservación del Patrimonio", "cr": 4, "tipo": "opt", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Literatura infantil y juvenil: de las colecciones a los servicios", "cr": 5, "tipo": "opt", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Información, Acceso y Derechos en Uruguay", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26004"}, {"nombre": "Evaluación de Unidades de Información: Archivos y Bibliotecas", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Teorías y Prácticas de la Accesibilidad en la Comunicación", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O6521"}, {"nombre": "Información, Enfoques Teóricos y Tensiones Conceptuales", "cr": 4, "tipo": "opt", "dictado": "—", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Información étnico-racial en el campo informacional: perspectivas afrocentradas, decoloniales y antirracistas", "cr": 4, "tipo": "opt", "dictado": "—", "carreras": ["Bibliotecología"], "nota": "Optativa para la carrera de Bibliotecología"}]}, "ARC": {"carrera": "Licenciatura en Archivología", "actualizada": "30/4/2026", "plan": "2012", "ciclos": {"1": {"nombre": "Ciclo Inicial", "sems": [1, 2]}, "2": {"nombre": "Ciclo Intermedio", "sems": [3, 4, 5, 6]}, "3": {"nombre": "Ciclo de Graduación", "sems": [7, 8]}}, "creditos_totales": 360, "url": "https://mallas-curriculares.fic.edu.uy/index.php/licenciatura-en-archivologia/", "electivas_url": "https://docs.google.com/spreadsheets/d/1Er7IHNPIPpushjESgwBOqqSqmT7YtfgHhAYbHVWOQiA", "modulos": {"FTC": "Fundamentos teórico – conceptuales y contexto de la disciplina y la profesión", "ALA": "Alfabetización académica", "DIC": "Disciplinas complementarias", "GDA": "Gestión documental y sistemas archivísticos", "DDA": "Documentación digital y aplicación de las TIC", "DAR": "Descripción, análisis y recuperación de la información", "AIN": "Actividades integradoras", "PPG": "Políticas públicas, planificación y gestión en unidades de información", "ICI": "Investigación en la ciencia de la información"}, "egreso": {"ppp": 18, "opcionales": 87, "optativas": 35, "electivas": 5, "investigacion": 5, "extension": 5, "tfg_cr": 30, "tfg_minimo_para_defender": 330}, "materias": [{"nombre": "Introducción a la Archivología y Ciencia de la Información", "cr": 7, "mod": "FTC", "sem": 1, "ciclo": 1, "tipo": "oblig"}, {"nombre": "Introducción a la Epistemología", "cr": 8, "mod": "FTC", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "4030"}, {"nombre": "Historia Institucional del Uruguay", "cr": 8, "mod": "GDA", "sem": 1, "ciclo": 1, "tipo": "oblig", "dudoso": "Figura en la malla y también en la lista de optativas: confirmar con una escolaridad si es obligatoria."}, {"nombre": "Historia de las Ideas", "cr": 8, "mod": "DIC", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "403", "nota": "El/la estudiante puede optar entre esta unidad y Proceso Cultural del Uruguay", "alterna_con": "Proceso Cultural del Uruguay"}, {"nombre": "Curso Introductorio", "cr": 2, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "4022"}, {"nombre": "Introducción a la Universidad", "cr": 4, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "4020"}, {"nombre": "Taller de Producción Académica Estudiantil", "cr": 4, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "TPAE", "nota": "El/la estudiante puede optar por cursarla en cualquiera de los dos semestres", "sems": [1, 2]}, {"nombre": "Comprensión Lectora y Escritura en Español", "cr": 2, "mod": "ALA", "sem": 1, "ciclo": 1, "tipo": "oblig", "cod": "5033", "nota": "Existe una prueba de Comprensión Lectora que se puede realizar al comienzo del primer semestre y que es obligatorio aprobar para avanzar en los ciclos de las carreras. Los/las estudiantes que no la aprueben tienen la posibilidad de realizar este curso.", "condicional": "Solo si no aprobás la prueba de Comprensión Lectora del primer semestre."}, {"nombre": "Fundamentos de Inteligencia Artificial", "cr": 6, "mod": "DDA", "sem": 2, "ciclo": 1, "tipo": "oblig", "cod": "26012"}, {"nombre": "Metodología de la Investigación en Información y Comunicación", "cr": 8, "mod": "FTC", "sem": 2, "ciclo": 1, "tipo": "oblig", "cod": "4043"}, {"nombre": "Taller Servicios de Información y Acceso a la Información Pública", "cr": 2, "mod": "FTC", "sem": 2, "ciclo": 1, "tipo": "oblig"}, {"nombre": "Gestión Documental I", "cr": 8, "mod": "GDA", "sem": 2, "ciclo": 1, "tipo": "oblig"}, {"nombre": "Proceso Cultural del Uruguay", "cr": 8, "mod": "DIC", "sem": 2, "ciclo": 1, "tipo": "oblig", "cod": "402", "nota": "El/la estudiante puede optar entre esta unidad e Historia de las Ideas", "alterna_con": "Historia de las Ideas"}, {"nombre": "Diseño Asistido de Software", "cr": 6, "mod": "DDA", "sem": 3, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Estadística Básica", "cr": 8, "mod": "ICI", "sem": 3, "ciclo": 2, "tipo": "oblig", "cod": "4040"}, {"nombre": "Gestión Documental II", "cr": 8, "mod": "GDA", "sem": 3, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Comprensión Lectora en Inglés", "cr": 6, "mod": "DIC", "sem": 3, "ciclo": 2, "tipo": "oblig", "cod": "CLP"}, {"nombre": "Organización Documental", "cr": 8, "mod": "DAR", "sem": 3, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Administración en Unidades de Información I", "cr": 9, "mod": "PPG", "sem": 4, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Diseño y Análisis", "cr": 8, "mod": "ICI", "sem": 4, "ciclo": 2, "tipo": "oblig", "cod": "4044"}, {"nombre": "Taller de Legislación Archivística", "cr": 4, "mod": "GDA", "sem": 4, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Taller de Elaboración de Cuadros de Clasificación", "cr": 3, "mod": "DAR", "sem": 4, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Descripción Documental", "cr": 8, "mod": "DAR", "sem": 4, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Conservación I: Conservación Preventiva y Gestión de Riesgos", "cr": 8, "mod": "PPG", "sem": 5, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Evaluación Documental", "cr": 8, "mod": "GDA", "sem": 5, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Difusión Archivística", "cr": 4, "mod": "GDA", "sem": 5, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Organización del Conocimiento y Recuperación de la Información", "cr": 8, "mod": "DAR", "sem": 5, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Administración en Unidades de Información II", "cr": 9, "mod": "PPG", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Estudios de Usuarios de Información", "cr": 8, "mod": "ICI", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Archivos Históricos", "cr": 8, "mod": "GDA", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Bases de Datos", "cr": 8, "mod": "DDA", "sem": 6, "ciclo": 2, "tipo": "oblig"}, {"nombre": "Práctica Preprofesional", "cr": 9, "mod": "AIN", "sem": 6, "ciclo": 2, "tipo": "oblig", "tramos": [6, 7], "cr_total": 18, "act": ["PPP"]}, {"nombre": "Planeamiento en el Área de la Información", "cr": 9, "mod": "PPG", "sem": 7, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Documentación Audiovisual", "cr": 8, "mod": "DAR", "sem": 7, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Colecciones Digitales", "cr": 6, "mod": "DDA", "sem": 7, "ciclo": 3, "tipo": "oblig", "nota": "El/la estudiante puede optar entre el cursado de esta unidad Introducción a la Preservación Digital", "alterna_con": "Introducción a la Preservación Digital"}, {"nombre": "Introducción a la Preservación Digital", "cr": 6, "mod": "DDA", "sem": 7, "ciclo": 3, "tipo": "oblig", "nota": "El/la estudiante puede optar entre el cursado de esta unidad Colecciones Digitales", "alterna_con": "Colecciones Digitales"}, {"nombre": "Gestión Documental Digital", "cr": 8, "mod": "DDA", "sem": 8, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Redes y Sistemas", "cr": 8, "mod": "DDA", "sem": 8, "ciclo": 3, "tipo": "oblig"}, {"nombre": "Trabajo Final de Grado", "cr": 30, "mod": "AIN", "sem": 8, "ciclo": 3, "tipo": "oblig", "tfg": true}], "optativas": [{"nombre": "Curso-Taller de Extensión Universitaria", "cr": 6, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Proyecto Byblos", "cr": 3, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O651"}, {"nombre": "Edición de Documentos Digitales", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "EDI"}, {"nombre": "Introducción a la Gestión de Documentos y Archivística en DDHH", "cr": 6, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología"]}, {"nombre": "Acceso a la Información Pública y Gestión Documental: Herramientas Nacionales e Internacionales", "cr": 6, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología"]}, {"nombre": "Biblioterapia", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "BTP"}, {"nombre": "La Entrevista y el Trabajo de Referencia", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"], "nota": "No se dicta en 2026. Se ofrecerá bienalmente a partir de 2027."}, {"nombre": "Sistemas Integrados de Gestión de Bibliotecas y Proyectos en Software Libre", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Alfabetización en Información", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"], "cod": "O136"}, {"nombre": "Discusión en Gestión de Documentos y Archivística Poscustodial", "cr": 6, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología"]}, {"nombre": "El Procedimiento Administrativo Electrónico", "cr": 6, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología"]}, {"nombre": "Gestión Cultural en Unidades de Información", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"], "cod": "GCUI"}, {"nombre": "Terminología", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "TER"}, {"nombre": "Métodos de la Terminología para el Desarrollo de Trabajos Finales de Grado", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Ciencia, Tecnología y Sociedad", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1606"}, {"nombre": "Introducción al Estudio del Audiovisual", "cr": 7, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "6001"}, {"nombre": "Fotografía Cinematográfica", "cr": 9, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Teoría del Cine y Medios Audiovisuales", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "4204"}, {"nombre": "Comunicación Sonora", "cr": 6, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "4203"}, {"nombre": "Tecnología Aplicada al Sonido", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1240"}, {"nombre": "EFI Aproximación al Diseño participativo de aplicaciones educativas", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Taller de Escritura y Defensa de Trabajos Finales en el Grado", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"], "cod": "2403"}, {"nombre": "Conservación II: Introducción a la restauración documental", "cr": 6, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Investigación archivística en Derechos Humanos", "cr": 6, "tipo": "opt", "dictado": "8", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Función de Adquisición Archivística", "cr": 6, "tipo": "opt", "dictado": "8", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Taller de Profundización en el Uso de Clasificación Decimal de Dewey", "cr": 4, "tipo": "opt", "dictado": "8", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Ciudadanía en Entornos Digitales", "cr": 8, "tipo": "opt", "dictado": "7", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "25CED"}, {"nombre": "Psicología Aplicada al Trabajo en Equipo para Profesionales de la Información", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"], "cod": "24PAT", "nota": "Se dicta en semestre par durante 2026"}, {"nombre": "Tecnologías para la preservación audiovisual I", "cr": 8, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "24035"}, {"nombre": "Tecnologías para la preservación audiovisual II", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "24036"}, {"nombre": "Seminario Herramientas Metodológicas para el Trabajo Final de Grado", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Cualitativa I", "cr": 9, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1112"}, {"nombre": "Laboratorio de Proyectos de Extensión", "cr": 12, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O6002", "nota": "Acredita como extensión", "act": ["EXT"]}, {"nombre": "Planificación y Gestión Museística", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Fundamentos de la Extensión Universitaria", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Historia Institucional del Uruguay", "cr": 8, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Tutorías Entre Pares", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O1653"}, {"nombre": "Taller de Metodología Cuantitativa", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "24010"}, {"nombre": "Introducción a la Ciencia de Datos", "cr": 9, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"]}, {"nombre": "Gestión de documentos en Derechos Humanos", "cr": 6, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología"]}, {"nombre": "Ética de la Información y la Comunicación", "cr": 6, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26006"}, {"nombre": "Diplomática Archivística Aplicada", "cr": 6, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología"]}, {"nombre": "Cartografías sobre la lectura", "cr": 5, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26002"}, {"nombre": "Pensamiento Crítico e Información Documental", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26011"}, {"nombre": "Gestión de Documentos en Derechos Humanos con Énfasis en Diversidad y Género", "cr": 6, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología"]}, {"nombre": "Monumentos Como Documentos: Acercamiento al Patrimonio Documental", "cr": 6, "tipo": "opt", "dictado": "Par e Impar", "carreras": ["Archivología"], "cod": "26003"}, {"nombre": "Inteligencia Artificial Avanzada", "cr": 5, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26007"}, {"nombre": "Taller de Introducción a la Museología Crítica. Memoria Colectiva y Conservación del Patrimonio", "cr": 4, "tipo": "opt", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Literatura infantil y juvenil: de las colecciones a los servicios", "cr": 5, "tipo": "opt", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Información, Acceso y Derechos en Uruguay", "cr": 4, "tipo": "opt", "dictado": "Impar", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "26004"}, {"nombre": "Evaluación de Unidades de Información: Archivos y Bibliotecas", "cr": 4, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología"]}, {"nombre": "Teorías y Prácticas de la Accesibilidad en la Comunicación", "cr": 8, "tipo": "opt", "dictado": "Par", "carreras": ["Archivología", "Bibliotecología", "Comunicación"], "cod": "O6521"}, {"nombre": "Información, Enfoques Teóricos y Tensiones Conceptuales", "cr": 4, "tipo": "opt", "dictado": "—", "carreras": ["Archivología", "Bibliotecología"]}]}};
+</script>
+
+<script>
 const PLAN = {"actualizada": "4/5/2026", "orientaciones": {"AV": "Audiovisual", "CEC": "Educativa y Comunitaria", "PER": "Periodismo", "ORG": "Organizacional", "INV": "Investigación y Análisis", "PUB": "Publicidad", "MTD": "Multimedia y Tecnologías Digitales"}, "modulos": {"LM": "Lenguajes y medios", "TC": "Teoría y análisis de la comunicación", "SCP": "Sociedad, cultura y políticas de comunicación", "M": "Metodología", "PI": "Profesional integral"}, "modulos_min": {"LM": 58, "TC": 50, "SCP": 50, "M": 40, "PI": 84}, "ciclos": {"1": {"nombre": "Ciclo Inicial", "sems": [1, 2]}, "2": {"nombre": "Ciclo de Profundización", "sems": [3, 4, 5]}, "3": {"nombre": "Ciclo de Graduación", "sems": [6, 7, 8]}}, "requisitos_seminario_tfg": {"creditos_totales": 240, "ciclo_inicial": 90, "prof_comunes": 56, "prof_orientacion": 16}, "materias": [{"cod": "4022", "nombre": "Curso Introductorio", "cr": 2, "mod": "PI", "sem": 1, "tipo": "oblig", "alias": ["CURSO INTRODUCTORIO (UAE)"]}, {"cod": "6001", "nombre": "Introducción al Estudio del Audiovisual", "cr": 7, "mod": "LM", "sem": 1, "tipo": "oblig"}, {"cod": "5003", "nombre": "Teoría de la Comunicación I", "cr": 9, "mod": "TC", "sem": 1, "tipo": "oblig"}, {"cod": "5005", "nombre": "Pensamiento Social", "cr": 6, "mod": "SCP", "sem": 1, "tipo": "oblig", "alias": ["PENSAMIENTO SOCIAL I"]}, {"cod": "5008", "nombre": "Historia Contemporánea", "cr": 7, "mod": "SCP", "sem": 1, "tipo": "oblig"}, {"cod": "4030", "nombre": "Introducción a la Epistemología", "cr": 8, "mod": "M", "sem": 1, "tipo": "oblig"}, {"cod": "4020", "nombre": "Introducción a la Universidad", "cr": 4, "mod": "PI", "sem": 1, "tipo": "oblig"}, {"cod": "5033", "nombre": "Comprensión Lectora y Escritura en Español", "cr": 2, "mod": "LM", "sem": 1, "tipo": "opt", "alias": ["COMPRENSIÓN LECTORA/ESCRIT.ESPAÑOL"]}, {"cod": "TPAE", "nombre": "Taller de Producción Académica Estudiantil", "cr": 4, "mod": "LM", "sem": 1, "tipo": "opt", "nota": "Se repite en semestre par"}, {"cod": "BTP", "nombre": "Biblioterapia", "cr": 5, "mod": "SCP", "sem": 1, "tipo": "opt"}, {"cod": "403", "nombre": "Historia de las Ideas", "cr": 8, "mod": "SCP", "sem": 1, "tipo": "opt"}, {"cod": "26003", "nombre": "Monumentos como Documentos: Acercamiento al Patrimonio Documental", "cr": 6, "mod": "SCP", "sem": 1, "tipo": "opt"}, {"cod": "5006", "nombre": "Discurso, Técnica y Comunicación", "cr": 9, "mod": "TC", "sem": 2, "tipo": "oblig"}, {"cod": "4207", "nombre": "Economía y Política", "cr": 7, "mod": "SCP", "sem": 2, "tipo": "oblig"}, {"cod": "4043", "nombre": "Metodología de la Investigación en Información y Comunicación", "cr": 8, "mod": "M", "sem": 2, "tipo": "oblig"}, {"cod": "6002", "nombre": "Introducción a las Profesiones de la Comunicación", "cr": 7, "mod": "PI", "sem": 2, "tipo": "oblig"}, {"cod": "TER", "nombre": "Terminología", "cr": 4, "mod": "LM", "sem": 2, "tipo": "opt", "act": ["INV"]}, {"cod": "MSLL", "nombre": "Seminario Miradas sobre la Lectura", "cr": 5, "mod": "LM", "sem": 2, "tipo": "opt"}, {"cod": "O1048", "nombre": "El Imaginario Social Uruguayo", "cr": 9, "mod": "TC", "sem": 2, "tipo": "opt", "act": ["INV"]}, {"cod": "O1821", "nombre": "Estado, Justicia y Comunicación", "cr": 6, "mod": "SCP", "sem": 2, "tipo": "opt"}, {"cod": "O1007", "nombre": "Consumo, Cultura y Comunicación", "cr": 9, "mod": "SCP", "sem": 2, "tipo": "opt", "act": ["INV"]}, {"cod": "402", "nombre": "Proceso Cultural del Uruguay", "cr": 8, "mod": "SCP", "sem": 2, "tipo": "opt"}, {"cod": "O1039", "nombre": "Argumentación", "cr": 9, "mod": "M", "sem": 2, "tipo": "opt", "nota": "Cupo 330"}, {"cod": "26012", "nombre": "Fundamentos de Inteligencia Artificial", "cr": 6, "mod": "M", "sem": 2, "tipo": "opt"}, {"cod": "26020", "nombre": "Lenguaje, Cultura y Pensamiento", "cr": 9, "mod": "LM", "sem": 3, "tipo": "oblig", "alias": ["LENGUA I"]}, {"cod": "4203", "nombre": "Comunicación Sonora", "cr": 6, "mod": "LM", "sem": 3, "tipo": "oblig", "ori": ["AV"]}, {"cod": "25ONT", "nombre": "Ontologías de la Comunicación Contemporánea", "cr": 6, "mod": "SCP", "sem": 3, "tipo": "oblig", "alias": ["ONTOLOGÍA DE LA COMUNICACIÓN CONTEMPORÁNEA"]}, {"cod": "4040", "nombre": "Estadística Básica", "cr": 8, "mod": "M", "sem": 3, "tipo": "oblig"}, {"cod": "CED", "nombre": "Contenidos Educativos Digitales Accesibles: Texto, Videos y Podcast", "cr": 5, "mod": "LM", "sem": 3, "tipo": "opt"}, {"cod": "4205", "nombre": "Teoría de la Comunicación II", "cr": 9, "mod": "TC", "sem": 3, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O1387", "nombre": "Herramientas para la Comunicación Participativa", "cr": 9, "mod": "TC", "sem": 3, "tipo": "opt", "ori": ["CEC"], "act": ["EXT"]}, {"cod": "O1232", "nombre": "Medios, Política y Democracia", "cr": 7, "mod": "SCP", "sem": 3, "tipo": "opt", "alias": ["MEDIOS, POLÍTICA Y DEMOCRACIA EN URUGUAY"]}, {"cod": "O136", "nombre": "Alfabetización en Información", "cr": 5, "mod": "SCP", "sem": 3, "tipo": "opt"}, {"cod": "5060", "nombre": "Enfoques de las TIC", "cr": 8, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["MTD"], "nota": "Previa del seminario TFG de Multimedia"}, {"cod": "EDI", "nombre": "Edición de Documentos Digitales", "cr": 5, "mod": "PI", "sem": 3, "tipo": "opt", "alias": ["EDICIÓN DE DOCUMENTOS DIGITALES (ECOM)"]}, {"cod": "O1361", "nombre": "Introducción a la Comunicación Organizacional", "cr": 9, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1101", "nombre": "Introducción a la Comunicación Publicitaria", "cr": 9, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["PUB"], "nota": "Previa de los seminarios TFG de Publicidad"}, {"cod": "B101", "nombre": "Historia de los Documentos", "cr": 8, "mod": "PI", "sem": 3, "tipo": "opt", "ori": ["AV"], "nota": "Cupo 10; requiere estar inscripta/o en orientación Audiovisual"}, {"cod": "CLP", "nombre": "Lengua Extranjera: Comprensión Lectora (Portugués o Inglés)", "cr": 6, "mod": "LM", "sem": 4, "tipo": "oblig", "alias": ["COMPRENSIÓN LECTORA EN PORTUGUÉS", "COMPRENSIÓN LECTORA EN INGLÉS"]}, {"cod": "4204", "nombre": "Teoría del Cine y Medios Audiovisuales", "cr": 8, "mod": "TC", "sem": 4, "tipo": "oblig", "ori": ["AV"], "alias": ["TEORÍA DEL CINE Y MEDIOS AUDIOV."]}, {"cod": "4044", "nombre": "Diseño y Análisis", "cr": 8, "mod": "M", "sem": 4, "tipo": "oblig"}, {"cod": "O1704", "nombre": "Fotografía", "cr": 8, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["AV"], "nota": "Cupo 50"}, {"cod": "O6521", "nombre": "Teorías y Prácticas de la Accesibilidad en la Comunicación", "cr": 8, "mod": "LM", "sem": 4, "tipo": "opt"}, {"cod": "O1127", "nombre": "Taller de Comunicación Oral y Escrita", "cr": 10, "mod": "LM", "sem": 4, "tipo": "opt", "nota": "Cupo 35"}, {"cod": "O3000", "nombre": "Edición I", "cr": 9, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["AV"]}, {"cod": "25DIS", "nombre": "Diseño Gráfico", "cr": 9, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["PUB"], "nota": "Cupo 35"}, {"cod": "O1240", "nombre": "Tecnología Aplicada al Sonido", "cr": 9, "mod": "LM", "sem": 4, "tipo": "opt", "ori": ["AV", "MTD"], "nota": "2 grupos, cupo 35 c/u"}, {"cod": "O6311", "nombre": "Taller de Interacción", "cr": 6, "mod": "LM", "sem": 4, "tipo": "opt", "nota": "Solo se dictó en 2023", "no_dicta": true}, {"cod": "26002", "nombre": "Cartografías sobre la Lectura", "cr": 5, "mod": "LM", "sem": 4, "tipo": "opt"}, {"cod": "O1040", "nombre": "Teoría de la Comunicación III", "cr": 8, "mod": "TC", "sem": 4, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "4200", "nombre": "Sociología de la Comunicación", "cr": 6, "mod": "TC", "sem": 4, "tipo": "opt"}, {"cod": "B501", "nombre": "Historia de la Ciencia", "cr": 8, "mod": "TC", "sem": 4, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O1606", "nombre": "Ciencia, Tecnología y Sociedad", "cr": 8, "mod": "SCP", "sem": 4, "tipo": "opt", "ori": ["INV"], "act": ["INV"], "nota": "Bienal, años pares desde 2024"}, {"cod": "26011", "nombre": "Pensamiento Crítico e Información Documental", "cr": 4, "mod": "SCP", "sem": 4, "tipo": "opt"}, {"cod": "O952", "nombre": "Industrias Culturales y Plataformas Digitales", "cr": 9, "mod": "SCP", "sem": 4, "tipo": "opt", "ori": ["MTD"]}, {"cod": "O1328", "nombre": "Estadística III: Introducción a la Ciencia de Datos", "cr": 9, "mod": "M", "sem": 4, "tipo": "opt", "nota": "Cupo 30"}, {"cod": "24010", "nombre": "Taller de Metodología Cuantitativa", "cr": 9, "mod": "M", "sem": 4, "tipo": "opt"}, {"cod": "24003", "nombre": "Mapeos Comunicacionales", "cr": 10, "mod": "PI", "sem": 4, "tipo": "opt", "ori": ["CEC"], "act": ["PPP"]}, {"cod": "O651", "nombre": "Proyecto Byblos", "cr": 3, "mod": "PI", "sem": 4, "tipo": "opt", "act": ["EXT"]}, {"cod": "O1145", "nombre": "Comunicación Estratégica", "cr": 9, "mod": "PI", "sem": 4, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1262", "nombre": "Introducción al Periodismo", "cr": 9, "mod": "PI", "sem": 4, "tipo": "opt", "ori": ["PER", "MTD"]}, {"cod": "O1521", "nombre": "Curso-Taller en Extensión Universitaria", "cr": 6, "mod": "PI", "sem": 4, "tipo": "opt"}, {"cod": "O1653", "nombre": "Tutorías entre Pares", "cr": 8, "mod": "PI", "sem": 4, "tipo": "opt"}, {"cod": "26021", "nombre": "Lengua, Sociedad y Variación", "cr": 9, "mod": "LM", "sem": 5, "tipo": "oblig", "prev": [["26020", "aprobada"]], "alias": ["LENGUA II"], "nota": "Se dicta en semestre par"}, {"cod": "5300", "nombre": "Semiótica", "cr": 8, "mod": "TC", "sem": 5, "tipo": "oblig"}, {"cod": "O1527", "nombre": "Taller Documental I", "cr": 10, "mod": "LM", "sem": 5, "tipo": "opt", "ori": ["AV"], "prev": [["4204", "aprobada"]]}, {"cod": "O2222", "nombre": "Edición II", "cr": 9, "mod": "LM", "sem": 5, "tipo": "opt", "ori": ["AV"], "nota": "Cupo 60", "prev": [["O3000", "aprobada"]]}, {"cod": "24CGC", "nombre": "Cuerpo, Género y Comunicación", "cr": 9, "mod": "TC", "sem": 5, "tipo": "opt", "ori": ["CEC"], "dudoso": "En la página de Comunitaria figura en Teoría (TC), aunque la regla dice que las opcionales de la orientación suman a PI. Confirmalo con Bedelía."}, {"cod": "24035", "nombre": "Tecnologías para la Preservación Audiovisual I", "cr": 8, "mod": "SCP", "sem": 5, "tipo": "opt"}, {"cod": "26004", "nombre": "Información, Acceso y Derechos en Uruguay", "cr": 4, "mod": "SCP", "sem": 5, "tipo": "opt"}, {"cod": "O1112", "nombre": "Cualitativa I", "cr": 9, "mod": "M", "sem": 5, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O1102", "nombre": "Metodologías Participativas de Investigación", "cr": 10, "mod": "M", "sem": 5, "tipo": "opt", "ori": ["CEC"], "act": ["PPP", "INV", "EXT"], "alias": ["METODOLOGÍAS PARTICIPATIVAS DE INVESTIG."]}, {"cod": "26015", "nombre": "Atención de Cuentas y Marketing", "cr": 10, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PUB"], "alias": ["ATENCIÓN DE CUENTAS Y PLANIFICACIÓN ESTRATÉGICA"]}, {"cod": "O6002", "nombre": "Laboratorio de Proyectos de Extensión", "cr": 6, "mod": "PI", "sem": 5, "tipo": "opt", "act": ["EXT"]}, {"cod": "O1103", "nombre": "Identidad e Imagen Organizacional", "cr": 9, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["ORG"]}, {"cod": "26018", "nombre": "Periodismo Radial I", "cr": 8, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PER", "MTD"], "alias": ["RADIO I"]}, {"cod": "26016", "nombre": "Periodismo Informativo", "cr": 8, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PER", "MTD"], "prev": [["O1262", "aprobada"]]}, {"cod": "O1147", "nombre": "Creatividad Publicitaria I", "cr": 9, "mod": "PI", "sem": 5, "tipo": "opt", "ori": ["PUB"]}, {"cod": "24CIA", "nombre": "Comunicación e Inteligencia Artificial", "cr": 9, "mod": "LM", "sem": 6, "tipo": "opt", "ori": ["MTD"], "alias": ["COMUNICACIÓN E INTELIGENCIA ARTIFICIAL (PPP)"]}, {"cod": "O1179", "nombre": "Debates y Desplazamientos de la Investigación en Comunicación", "cr": 9, "mod": "TC", "sem": 6, "tipo": "opt", "ori": ["INV"], "nota": "No se dictó en 2025"}, {"cod": "24027", "nombre": "Intervenir en Comunicación", "cr": 10, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["CEC"], "act": ["EXT", "PPP"]}, {"cod": "O1041", "nombre": "Comunicación Política", "cr": 8, "mod": "SCP", "sem": 6, "tipo": "opt"}, {"cod": "O1461", "nombre": "Antropología Cultural", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["MTD"]}, {"cod": "O1140", "nombre": "Historia de los Medios", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["INV"]}, {"cod": "O1157", "nombre": "Comunicación en Políticas Públicas", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["CEC"]}, {"cod": "24014", "nombre": "Psicosociología de los Procesos Comunicacionales", "cr": 7, "mod": "SCP", "sem": 6, "tipo": "opt"}, {"cod": "O7010", "nombre": "Sociedad, Cultura y TIC", "cr": 9, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["AV", "MTD"], "act": ["INV"]}, {"cod": "26006", "nombre": "Ética de la Información y la Comunicación", "cr": 6, "mod": "SCP", "sem": 6, "tipo": "opt", "ori": ["AV", "MTD"], "act": ["INV"]}, {"cod": "O1551", "nombre": "Taller de Etnografías Audiovisuales", "cr": 9, "mod": "M", "sem": 6, "tipo": "opt", "ori": ["MTD"]}, {"cod": "O1123", "nombre": "Diseño de Proyectos en Organizaciones", "cr": 9, "mod": "M", "sem": 6, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O852", "nombre": "Taller de Etnografía: Comunicación y Territorios del Habitar", "cr": 10, "mod": "M", "sem": 6, "tipo": "opt", "ori": ["MTD"], "nota": "Suspendido en 2026", "no_dicta": true}, {"cod": "O7006", "nombre": "Taller del Laboratorio Audiovisual de Contenidos", "cr": 10, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["AV"], "prev": [["O1527", "cursada"]], "act": ["PPP"], "alias": ["TALLER DEL LABORATORIO AUDIVISUAL DE CONTENIDOS PPP"], "nota": "Cupo 75"}, {"cod": "26017", "nombre": "Periodismo Narrativo", "cr": 8, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PER"], "prev": [["26016", "aprobada"]]}, {"cod": "26019", "nombre": "Periodismo Radial II", "cr": 9, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PER", "MTD"], "prev": [["26018", "aprobada"]], "act": ["PPP"]}, {"cod": "O2022", "nombre": "Creatividad Publicitaria II", "cr": 9, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PUB"], "prev": [["O1147", "aprobada"]], "nota": "No se dicta en 2026", "no_dicta": true}, {"cod": "O1234", "nombre": "Planificación de Medios", "cr": 7, "mod": "PI", "sem": 6, "tipo": "opt", "ori": ["PUB"], "nota": "Desde 2027 es previa del seminario TFG de Publicidad"}, {"cod": "O1301", "nombre": "Historia del Cine Documental", "cr": 9, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["AV"]}, {"cod": "O1235", "nombre": "Audiovisión I", "cr": 9, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["AV"], "nota": "Alterna turno mañana/noche por año"}, {"cod": "O6221", "nombre": "Laboratorio de Accesibilidad a los Medios", "cr": 10, "mod": "LM", "sem": 7, "tipo": "opt"}, {"cod": "2403", "nombre": "Taller de Escritura y Defensa de Trabajos Finales en el Grado", "cr": 4, "mod": "LM", "sem": 7, "tipo": "opt"}, {"cod": "O2410", "nombre": "Fundamentos Lingüísticos de la Comunicación I", "cr": 10, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "25CED", "nombre": "Ciudadanía en Entornos Digitales", "cr": 8, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["MTD"]}, {"cod": "26007", "nombre": "Inteligencia Artificial Avanzada", "cr": 5, "mod": "LM", "sem": 7, "tipo": "opt", "ori": ["MTD"]}, {"cod": "O1183", "nombre": "Psicología Grupal", "cr": 9, "mod": "SCP", "sem": 7, "tipo": "opt", "prev": [["24014", "aprobada"]], "nota": "Cupo 20"}, {"cod": "O1822", "nombre": "Libertades Informativas y Regulación del Periodismo", "cr": 9, "mod": "SCP", "sem": 7, "tipo": "opt"}, {"cod": "24PAT", "nombre": "Psicología Aplicada al Trabajo en Equipo para Profesionales de la Información", "cr": 4, "mod": "SCP", "sem": 7, "tipo": "opt"}, {"cod": "O1156", "nombre": "Cualitativa II", "cr": 9, "mod": "M", "sem": 7, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "24011", "nombre": "Seminario de Herramientas Metodológicas para el TFG", "cr": 9, "mod": "M", "sem": 7, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "O2135", "nombre": "Taller Documental II", "cr": 10, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["AV"], "prev": [["O1527", "cursada"]], "act": ["PPP"], "alias": ["TALLER DOCUMENTAL II (10 CR) PPP"], "nota": "Cupo 35"}, {"cod": "O1238", "nombre": "Negociación", "cr": 9, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1302", "nombre": "Sala de Redacción", "cr": 20, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["PER"], "prev": [["26016", "aprobada"]], "act": ["PPP"], "nota": "Anual; cupo 60"}, {"cod": "O1131", "nombre": "Publicidad Digital", "cr": 9, "mod": "PI", "sem": 7, "tipo": "opt", "ori": ["PUB", "MTD"]}, {"cod": "O7002", "nombre": "Trabajar en Comunicación", "cr": 8, "mod": "PI", "sem": 7, "tipo": "opt", "alias": ["TRABAJAR EN COMUNICACIÓN (INV)"]}, {"cod": "O1151", "nombre": "Arte y Comunicación", "cr": 9, "mod": "LM", "sem": 8, "tipo": "opt"}, {"cod": "O2601", "nombre": "Fundamentos Lingüísticos de la Comunicación II", "cr": 10, "mod": "LM", "sem": 8, "tipo": "opt", "ori": ["INV"], "act": ["INV"]}, {"cod": "EYC24", "nombre": "Ética y Ciencia de la Información", "cr": 6, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "24036", "nombre": "Tecnologías para la Preservación Audiovisual II", "cr": 8, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "O1174", "nombre": "Comunicación y Extensión Rural", "cr": 9, "mod": "SCP", "sem": 8, "tipo": "opt", "ori": ["CEC"], "act": ["EXT"]}, {"cod": "O1227", "nombre": "Derechos Culturales y Derecho a la Cultura", "cr": 6, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "GCUI", "nombre": "Gestión Cultural en Unidades de Información", "cr": 5, "mod": "SCP", "sem": 8, "tipo": "opt"}, {"cod": "O3100", "nombre": "Audiovisión II", "cr": 9, "mod": "PI", "sem": 8, "tipo": "opt", "ori": ["AV"], "prev": [["O1235", "aprobada"]], "nota": "Cupo 30; alterna turno mañana/noche por año"}, {"cod": "O1331", "nombre": "Asuntos Públicos", "cr": 9, "mod": "PI", "sem": 8, "tipo": "opt", "ori": ["ORG"]}, {"cod": "O1717", "nombre": "Marketing Estratégico", "cr": 9, "mod": "PI", "sem": 8, "tipo": "opt", "ori": ["PUB"]}, {"cod": "STG7", "nombre": "Seminario Trabajo de Grado por Orientación (7º sem.)", "cr": 10, "mod": "PI", "sem": 7, "tipo": "oblig", "tfg": true}, {"cod": "STG8", "nombre": "Seminario Trabajo de Grado por Orientación (8º sem.)", "cr": 10, "mod": "PI", "sem": 8, "tipo": "oblig", "tfg": true, "prev": [["STG7", "cursada"]]}], "orientaciones_detalle": {"AV": {"seminario": "Seminario de Trabajo de Grado Audiovisual", "sugeridas": ["B101", "O1704", "O3000", "O1240", "O1527", "O2222", "O7010", "O7006", "O2135", "O1301", "O1235", "O3100"], "opciones_seminario": [{"nombre": "Opción Sonido", "alguna": [["O1235", "aprobada"], ["O3100", "aprobada"], ["O1240", "aprobada"]]}, {"nombre": "Opción Teoría del Cine y de la Imagen", "alguna": []}, {"nombre": "Opción Creación Documental", "todas": [["O1527", "cursada"]]}]}, "CEC": {"seminario": "Seminario de Trabajo de Grado Comunicación Educativa y Comunitaria", "sugeridas": ["O1387", "24003", "O1102", "24CGC", "24027", "O1157", "O1174"], "dos_de_tres": ["24003", "24027", "O1102"]}, "PER": {"seminario": "Seminario de Trabajo de Grado Periodismo", "sugeridas": ["O1262", "26016", "26018", "26017", "26019", "O1302"]}, "ORG": {"seminario": "Seminario Taller Trabajo de Grado Comunicación Organizacional", "sugeridas": ["O1361", "O1145", "O1103", "O1123", "O1238", "O1331"], "previas_seminario": [["O1361", "aprobada"]]}, "INV": {"seminario": "Seminario de Trabajo de Grado Investigación y Análisis de la Comunicación", "sugeridas": ["4205", "O1040", "O1606", "B501", "O1112", "O1179", "O1140", "O1156", "O2410", "O2601"]}, "PUB": {"seminario": "Seminario de Trabajo de Grado Publicidad", "sugeridas": ["O1101", "25DIS", "O1147", "26015", "O2022", "O1234", "O1131", "O1717"], "previas_seminario": [["O1101", "aprobada"], ["O1147", "aprobada"]], "nota_seminario": "Desde 2027 también pide Planificación de Medios. La malla no aclara si alcanza con el curso aprobado."}, "MTD": {"seminario": "Seminario-Taller Trabajo de Grado Multimedia y Tecnologías Digitales", "sugeridas": ["5060", "O952", "O1262", "26018", "26016", "O7010", "24CIA", "O1461", "O1551", "O852", "26019", "O1131", "26007", "25CED"], "sugerida_antes_seminario": ["5060"]}}};
 </script>
 
@@ -515,6 +546,13 @@ function cicloDe(txt){
   const k = ["CICLO INICIAL","CICLO DE PROFUNDIZACION","CICLO DE GRADUACION"].indexOf(t);
   return k >= 0 ? CICLOS_NOMBRE[k] : null;
 }
+/** Carrera según el encabezado del PDF. En Archivología y Bibliotecología la tabla se ordena por módulos
+ *  (en el mismo lugar donde Comunicación pone los ciclos), así que esos encabezados se leen como secciones. */
+function carreraDe(txt){
+  const t = sinTildes(txt).toUpperCase();
+  return /LICENCIATURA EN BIBLIOTECOLOGIA/.test(t) ? "BIB" : /LICENCIATURA EN ARCHIVOLOGIA/.test(t) ? "ARC" : /LICENCIATURA EN COMUNICACION/.test(t) ? "COM" : null;
+}
+const esSeccion = txt => /^[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ .,\-\/()]+$/.test(String(txt).trim());
 function agrupar(items, tol=3.5){
   const xs = items.filter(i => i.str && i.str.trim()).map(i => ({...i, str: i.str.normalize("NFC")})).sort((a,b) => a.top - b.top || a.x - b.x);
   const out = []; let cur = [], top0 = null;
@@ -541,7 +579,7 @@ function parseActividad(cells){
   return a;
 }
 
-function parseResumenPagina(lineas, resumen, cicloRes){
+function parseResumenPagina(lineas, resumen, cicloRes, secciones){
   const filas = [], etiquetas = [];
   for (const l of lineas){
     const top = l.reduce((s,c)=>s+c.top,0)/l.length;
@@ -557,13 +595,17 @@ function parseResumenPagina(lineas, resumen, cicloRes){
   const ev = [];
   for (const e of etiquetas){
     if (cicloDe(e.txt)){ ev.push([e.y,"ciclo",cicloDe(e.txt)]); continue; }
+    if (secciones && e.x < 35 && esSeccion(e.txt) && !filas.some(f => Math.abs(f.y - e.y) <= 9)){ ev.push([e.y,"ciclo",e.txt]); continue; }
     const cerca = filas.filter(f => !f.total && !f.plan && Math.abs(f.y - e.y) <= 9);
     if (cerca.length) cerca.reduce((a,b) => Math.abs(a.y-e.y) <= Math.abs(b.y-e.y) ? a : b).partes.push(e);
   }
   filas.forEach(f => ev.push([f.y,"fila",f]));
   ev.sort((a,b) => a[0]-b[0]);
+  let previo = null;
   for (const [,tipo,o] of ev){
-    if (tipo === "ciclo"){ cicloRes = o; continue; }
+    // Un nombre de sección partido en dos renglones llega como dos etiquetas seguidas.
+    if (tipo === "ciclo"){ cicloRes = (secciones && previo === "ciclo" ? cicloRes + " " : "") + o; previo = tipo; continue; }
+    previo = tipo;
     if (o.plan) resumen.push({nivel:"plan", ciclo:null, nombre:"TOTAL DEL PLAN", min:o.min, aprob:o.aprob});
     else if (o.total) resumen.push({nivel:"ciclo", ciclo:cicloRes, nombre:cicloRes, min:o.min, aprob:o.aprob});
     else {
@@ -576,9 +618,9 @@ function parseResumenPagina(lineas, resumen, cicloRes){
 }
 
 /** Lector por posiciones: usa en qué columna está cada texto (probado con los PDF originales de Bedelías). */
-function parsePosiciones(pages){
+function parsePosiciones(pages, secciones){
   const ucs = [], resumen = [], texto = [];
-  let ciclo = null, grupo = null, area = null, modo = "tabla", uc = null, cicloRes = null;
+  let ciclo = null, grupo = null, area = null, modo = "tabla", uc = null, cicloRes = null, enSeccion = false;
   // Hay dos variantes del reporte: "Resultados Finales e Intermedios" (con columna Actividad: Curso/Examen)
   // y "Resultados Finales" (un renglón por materia). La columna de créditos se ubica por su encabezado.
   let credX = 285, intermedios = false;
@@ -616,6 +658,9 @@ function parsePosiciones(pages){
       const nombre = l.filter(c => c.x < credX - 4);
       const cred = l.find(c => c.x >= credX - 4 && c.x < credX + 25 && /^\d+$/.test(c.str.trim()));
       const resto = l.filter(c => c.x >= credX + 25);
+      // Módulo (Archivología y Bibliotecología): más a la izquierda que las materias; puede ocupar dos renglones.
+      if (secciones && !cred && !resto.length && x0 < 19 && esSeccion(txt)){ ciclo = enSeccion ? ciclo + " " + txt : txt; grupo = area = null; enSeccion = true; continue; }
+      enSeccion = false;
       if (!cred && !resto.length && x0 >= 25 && x0 < 38){ grupo = txt; area = null; continue; }
       if (!cred && !resto.length && x0 >= 38 && x0 < 55){ area = txt; continue; }
       if (cred && nombre.length){
@@ -636,7 +681,7 @@ function parsePosiciones(pages){
         uc.final = {fecha:a.fecha, concepto:a.concepto, reprob:a.reprob || 0};
       } else uc.actividades.push(parseActividad(resto));
     }
-    if (res.length) cicloRes = parseResumenPagina(res, resumen, cicloRes);
+    if (res.length) cicloRes = parseResumenPagina(res, resumen, cicloRes, secciones);
   }
   return {ucs, resumen, info: leerInfo(texto.join("\n"), intermedios), diag};
 }
@@ -648,6 +693,7 @@ function leerInfo(t, intermedios){
   let m = t.match(/(LICENCIATURA[^\n]*?)\s+(\d{4})\s+(\d{2}\/\d{2}\/\d{4})/);
   if (!m){ const c = t.match(/(LICENCIATURA EN [A-ZÁÉÍÓÚÑ .]+?(?:V\.\d{4})?)(?=\s|$)/); const f = c && t.slice(c.index).match(/\d{2}\/\d{2}\/\d{4}/); m = c ? [null, c[1], null, f ? f[0] : null] : null; }
   info.carrera = m ? m[1].trim() : null; info.ingreso = m ? m[3] : null;
+  info.carrera_id = carreraDe(info.carrera || "");
   // Versión del plan: la de 2019 figura en el nombre de la carrera («… V.2019»); la columna «Plan» dice 2012 en ambas.
   const v = info.carrera && info.carrera.match(/V\.(\d{4})/);
   info.plan = v ? v[1] : (m && m[2]) || null;
@@ -754,14 +800,19 @@ function parseTexto(pages){
  *  que el resumen de avance del propio PDF, grupo por grupo. */
 function validar(e){
   if (!e.ucs.length || !e.resumen.length) return {ok:false, coinciden:0, total:0};
-  const clave = (c, g) => numCiclo(c) + "|" + sinTildes(g || "").toUpperCase().replace(/\s*[-\/]\s*/g, "-").replace(/\s+/g, " ").trim();
-  const suma = {};
-  e.ucs.forEach(u => { if (u.final && u.final.fecha){ const k = clave(u.ciclo, u.grupo); suma[k] = (suma[k] || 0) + u.cr; } });
+  const norm = t => sinTildes(t || "").toUpperCase().replace(/\s*[-\/]\s*/g, "-").replace(/\s+/g, " ").trim();
+  const sec = c => numCiclo(c) ?? norm(c);   // ciclo numerado (Comunicación) o nombre del módulo
+  const clave = (c, g) => sec(c) + "|" + norm(g);
+  const suma = {}, sumaSec = {};
+  e.ucs.forEach(u => { if (u.final && u.final.fecha){ const k = clave(u.ciclo, u.grupo); suma[k] = (suma[k] || 0) + u.cr; sumaSec[sec(u.ciclo)] = (sumaSec[sec(u.ciclo)] || 0) + u.cr; } });
   const grupos = e.resumen.filter(r => r.nivel === "grupo");
-  const coinciden = grupos.filter(r => (suma[clave(r.ciclo, r.nombre)] || 0) === r.aprob).length;
+  // En las carreras ordenadas por módulos también se controla el total de cada módulo.
+  const mods = e.resumen.filter(r => r.nivel === "ciclo" && r.ciclo && numCiclo(r.ciclo) == null);
+  const coinciden = grupos.filter(r => (suma[clave(r.ciclo, r.nombre)] || 0) === r.aprob).length + mods.filter(r => (sumaSec[sec(r.ciclo)] || 0) === r.aprob).length;
+  const total = grupos.length + mods.length;
   const plan = e.resumen.find(r => r.nivel === "plan");
   const leidos = e.ucs.filter(u => u.final && u.final.fecha).reduce((s,u) => s + u.cr, 0);
-  return {ok: grupos.length > 0 && coinciden === grupos.length && (!plan || plan.aprob === leidos), coinciden, total: grupos.length};
+  return {ok: total > 0 && coinciden === total && (!plan || plan.aprob === leidos), coinciden, total};
 }
 
 /** Algunos programas que reexportan el PDF cambian las tildes por otros símbolos
@@ -809,7 +860,11 @@ function parseEscolaridad(paginas){
   return r;
 }
 function elegirLectura(pages){
-  const a = parsePosiciones(pages), va = validar(a);
+  // Las carreras ordenadas por módulos se reconocen antes de leer la tabla, para no cambiar nada en Comunicación.
+  const lic = sinTildes(pages.map(pg => pg.items.map(i => i.str).join(" ")).join(" ")).toUpperCase().match(/LICENCIATURA EN [A-Z]+/);
+  const car = carreraDe(lic ? lic[0] : "");
+  const secciones = car === "BIB" || car === "ARC";
+  const a = parsePosiciones(pages, secciones), va = validar(a);
   if (va.ok){ a.diag.lector = "posiciones"; a.diag.validacion = "ok"; return a; }
   const b = parseTexto(pages), vb = validar(b);
   const usarB = vb.ok || (!va.ok && (vb.coinciden > va.coinciden || (vb.coinciden === va.coinciden && b.ucs.length > a.ucs.length)));
@@ -955,6 +1010,111 @@ function analizar(esc, plan, oriElegida){
   };
 }
 
+/** Archivología y Bibliotecología: el avance sale del resumen de la escolaridad, que se ordena por módulos.
+ *  P: plan de la carrera (extraer_mallas.py), sin previas; PC: plan de Comunicación, para los nombres alternativos de las materias compartidas. */
+const CARRERA_NOMBRE = {BIB:"Bibliotecología", ARC:"Archivología"};
+function analizarCarrera(esc, P, PC, id){
+  const {ucs, resumen, info} = esc;
+  const alias = {}; (PC ? PC.materias : []).forEach(m => alias[m.cod] = m.alias || []);
+  const lista = [], porNombre = {};
+  const agregar = (m, tipo) => {
+    const k = normNombre(m.nombre); if (porNombre[k]) return;
+    const it = {...m, tipo, id: m.cod || "x" + lista.length}; lista.push(it); porNombre[k] = it;
+    (alias[m.cod] || []).forEach(a => { porNombre[normNombre(a)] = porNombre[normNombre(a)] || it; });
+  };
+  P.materias.forEach(m => agregar(m, "oblig")); P.optativas.forEach(m => agregar(m, "opt"));
+  // La escolaridad abrevia algunos nombres («TEORÍA DEL CINE Y MEDIOS AUDIOV.»): se acepta si cada palabra es el comienzo
+  // de una palabra del nombre de la malla, en orden, con la primera igual. Solo si hay una sola candidata.
+  const buscar = nombre => {
+    const k = normNombre(nombre); if (porNombre[k]) return porNombre[k];
+    const t = k.split(" "); if (t.length < 3) return null;
+    const cand = lista.filter(m => { const n = normNombre(m.nombre).split(" "); if (n[0] !== t[0]) return false;
+      // Los números (I, II, 2…) tienen que coincidir exactos: «… INFORMACIÓN I» no es «… Información II».
+      const num = w => /^([IVX]+|\d+)$/.test(w);
+      let j = 0; for (const w of n){ if (j < t.length && (num(t[j]) ? w === t[j] : w.startsWith(t[j]))) j++; } return j === t.length && n.filter(num).join() === t.filter(num).join(); });
+    return cand.length === 1 ? cand[0] : null;
+  };
+  for (const u of ucs){
+    const m = buscar(u.nombre);
+    u.estado = estadoUC(u); u.ciclo_n = null; u.mod = m ? m.mod || null : null;
+    u.cod = m ? m.id : null; u.cod_real = m ? m.cod || null : null; u.nombre_malla = m ? m.nombre : null;
+    u.reprobaciones = u.actividades.reduce((s,a) => s + (a.reprob||0), 0);
+    const tags = new Set();
+    (u.nombre.match(/\([^)]*\)/g)||[]).forEach(g => (g.match(/\b(INV|EXT|PPP)\b/g)||[]).forEach(t => tags.add(t)));
+    if (/\bPPP\b|PRACTICA PREPROFESIONAL/.test(sinTildes(u.nombre).toUpperCase())) tags.add("PPP");
+    if (m) (m.act||[]).forEach(a => tags.add(a));
+    u.act = [...tags].sort();
+    const cursos = u.actividades.filter(a => a.tipo === "Curso" && a.fecha);
+    u.fecha_curso = cursos.length ? cursos[cursos.length-1].fecha : null;
+    u.fecha_final = u.final ? u.final.fecha : null;
+    u.concepto = (u.final && u.final.fecha) ? u.final.concepto : (cursos.length ? cursos[cursos.length-1].concepto : null);
+  }
+  const rank = {aprobada:3, pendiente_examen:2, reprobada:1}, estadoCod = {};
+  for (const u of ucs) if (u.cod && (!estadoCod[u.cod] || rank[u.estado] > rank[estadoCod[u.cod]])) estadoCod[u.cod] = u.estado;
+  const aprobada = m => estadoCod[m.id] === "aprobada";
+  const malla = lista.map(m => ({...m, cod: m.id, cod_real: m.cod || null, ori: [], act: m.act || [], prev: [], faltan: [], estado: estadoCod[m.id] || "disponible",
+    ciclo_n: m.ciclo || null, mi_ori: false, mod_destino: m.mod || null, sugerida: false, dudoso: m.dudoso || null}));
+
+  // Módulos según el resumen de avance, en el orden de la escolaridad.
+  const raiz = t => sinTildes(t).toUpperCase().replace(/[^A-Z ]/g, " ").trim().split(/\s+/)[0].slice(0, 6);
+  const siglaDe = nombre => Object.keys(P.modulos).find(k => raiz(P.modulos[k]) === raiz(nombre)) || null;
+  const pendientes = ucs.filter(u => u.estado === "pendiente_examen");
+  const secciones = [];
+  for (const r of resumen){
+    if (r.nivel === "plan" || !r.ciclo) continue;
+    let s = secciones.find(x => x.clave === r.ciclo);
+    if (!s){ s = {clave: r.ciclo, grupos: [], min: 0, aprob: 0}; secciones.push(s); }
+    if (r.nivel === "ciclo") Object.assign(s, {min: r.min, aprob: r.aprob});
+    else s.grupos.push({nombre: r.nombre, min: r.min, aprob: r.aprob});
+  }
+  const obligDe = sigla => {
+    const out = [], vistos = new Set();
+    for (const m of lista){
+      if (m.tipo !== "oblig" || m.mod !== sigla || m.tfg || m.condicional || vistos.has(m.id)) continue;
+      const otra = m.alterna_con ? lista.find(x => x.nombre === m.alterna_con) : null;
+      if (otra) vistos.add(otra.id);
+      if (aprobada(m) || (otra && aprobada(otra))) continue;
+      out.push({nombre: otra ? `${m.nombre} o ${otra.nombre}` : m.nombre, cr: m.cr, sem: m.sem, cod: m.id});
+    }
+    return out;
+  };
+  for (const s of secciones){
+    s.opcionales = /^OPCIONAL/.test(sinTildes(s.clave).toUpperCase());
+    s.sigla = s.opcionales ? null : siglaDe(s.clave);
+    s.nombre = s.opcionales ? "Opcionales, investigación y extensión" : s.sigla ? P.modulos[s.sigla] : s.clave.charAt(0) + s.clave.slice(1).toLowerCase();
+    s.falta = Math.max(0, s.min - s.aprob);
+    s.pendiente = pendientes.filter(u => u.ciclo === s.clave).reduce((a,u) => a + u.cr, 0);
+    s.obligatorias = s.sigla ? obligDe(s.sigla) : [];
+  }
+  const presentes = new Set(secciones.map(s => s.sigla).filter(Boolean));
+  const sinEmpezar = Object.keys(P.modulos).filter(k => !presentes.has(k)).map(k => ({sigla: k, nombre: P.modulos[k], obligatorias: obligDe(k)}))
+    .filter(x => x.obligatorias.length);
+
+  const tot = resumen.find(r => r.nivel === "plan") || {min: P.creditos_totales || 360, aprob: ucs.filter(u => u.estado === "aprobada").reduce((s,u) => s + u.cr, 0)};
+  const E = P.egreso || {}, opc = secciones.find(s => s.opcionales);
+  const grupo = re => opc ? opc.grupos.find(g => re.test(sinTildes(g.nombre).toUpperCase())) : null;
+  const req = (nombre, re, min) => { const g = grupo(re); return {req: nombre, min: g ? g.min : min, aprob: g ? g.aprob : 0}; };
+  // Solo la Práctica Preprofesional: otras materias pueden traer la marca «PPP» en la escolaridad sin ser la práctica.
+  const ppp = ucs.filter(u => u.estado === "aprobada" && /PRACTICA PREPROFESIONAL/.test(sinTildes(u.nombre_malla || u.nombre).toUpperCase())).reduce((s,u) => s + u.cr, 0);
+  const requisitos = [
+    {req: "Práctica preprofesional", min: E.ppp || 18, aprob: ppp},
+    req("Optativas", /OPTATIV/, E.optativas), req("Electivas", /ELECTIV/, E.electivas),
+    req("Investigación", /INVESTIG/, E.investigacion), req("Extensión", /EXTENSI/, E.extension),
+  ].map(r => ({...r, ok: r.aprob >= r.min}));
+  const tfgMin = E.tfg_minimo_para_defender || 330;
+  const avisos = [];
+  if (esc.diag && esc.diag.validacion && esc.diag.validacion !== "ok") avisos.push("Puede que algunos datos no se hayan leído bien: lo que leí no suma lo mismo que el resumen de avance de tu escolaridad. Revisá que las materias coincidan con tu escolaridad.");
+  if (info.formato === "finales") avisos.push("Este PDF es la versión «Resultados Finales»: no distingue un curso aprobado con examen pendiente de una materia reprobada. Para verlo bien, bajá la escolaridad con «Resultados Finales e Intermedios».");
+  return {
+    info: {...info, otro_plan: true, carrera_id: id, carrera_nombre: CARRERA_NOMBRE[id], orientacion: null, orientacion_nombre: null, orientacion_detectada: null, orientacion_cambiada: false, seminario: null, nota_seminario: null},
+    carrera: {secciones, sinEmpezar, requisitos, tfg: {min: tfgMin, ok: tot.aprob >= tfgMin}, ciclos: P.ciclos, modulos: P.modulos, url: P.url, electivas_url: P.electivas_url, actualizada: P.actualizada},
+    tfgOpciones: [], tfgSugeridas: [],
+    total: {min: tot.min, aprob: tot.aprob, pendiente: pendientes.reduce((s,u) => s + u.cr, 0)},
+    ciclos: {}, modulos: {}, ucs, malla, egreso: [], tfg: [], avisos,
+    fuera_de_malla: ucs.filter(u => !u.cod).map(u => u.nombre),
+  };
+}
+
 /** Estudiantes ficticios (uno por orientación) para mostrar la herramienta antes de cargar un PDF.
  *  Cada uno muestra lo particular de su orientación. Nunca se presentan como datos reales. */
 const EJEMPLOS = {
@@ -1055,7 +1215,7 @@ function datosTecnicos(){
   if (ULTIMO_ERROR) d.push("error: " + ULTIMO_ERROR);
   if (D){
     if (ULTIMO_ERROR) d.push("en pantalla (carga anterior):");
-    d.push(DEMO ? "viendo el ejemplo" : "formato: " + (D.info.formato || "?") + " · plan: " + (D.info.plan || "?"), "orientación: " + (D.info.orientacion || "?"), "materias: " + D.ucs.length);
+    d.push(DEMO ? "viendo el ejemplo" : "formato: " + (D.info.formato || "?") + " · plan: " + (D.info.plan || "?") + (D.carrera ? " · carrera: " + D.info.carrera_id : ""), "orientación: " + (D.info.orientacion || "?"), "materias: " + D.ucs.length);
     if (!DEMO && ESC) d.push("origen: " + (ESC.info.origen || "?"), "lector: " + ((ESC.diag && ESC.diag.lector) || "?"), "control: " + ((ESC.diag && ESC.diag.validacion) || "?"));
     if (!DEMO && ESC && ESC.diag && ESC.diag.tildes) d.push("tildes: " + ESC.diag.tildes);
     if (!DEMO && D.fuera_de_malla.length) d.push("fuera de malla: " + D.fuera_de_malla.slice(0, 6).join(" / "));
@@ -1100,6 +1260,7 @@ const EST = {
 const ICONO = {aprobada:"✓", pendiente_examen:"◷", reprobada:"!", disponible:"+", tfg:"+", bloqueada:"⊘", no_dicta:"⊘", ref:"–"};
 // Escolaridad de otro plan: la malla 2019 se muestra solo como referencia, sin sugerencias ni plan.
 const REF = () => !DEMO && !!(D && D.info && D.info.otro_plan);
+const CARR = () => !DEMO && !!(D && D.carrera);   // Archivología o Bibliotecología (lo arma analizarCarrera)
 const EST_REF = {aprobada:["✓ Aprobada","p-ok"], reprobada:["Sin aprobar","p-bad"], ref:["No figura en tu escolaridad","p-idle"]};
 const vEst = m => !REF() || ["aprobada","pendiente_examen","reprobada"].includes(m.estado) ? m.estado : "ref";
 const estInfo = e => (REF() && EST_REF[e]) || EST[e];
@@ -1119,7 +1280,10 @@ const nombreUC = u => u.nombre_malla || titulo(u.nombre);
 
 function cargar(esc, demo){
   ESC = esc; DEMO = demo;
-  D = analizar(JSON.parse(JSON.stringify(esc)), PLAN, demo ? null : store.get("orientacion", null));
+  const car = !demo && esc.info && carreraDe(esc.info.carrera || "");
+  D = (car === "BIB" || car === "ARC") && PLANES && PLANES[car]
+    ? analizarCarrera(JSON.parse(JSON.stringify(esc)), PLANES[car], PLAN, car)
+    : analizar(JSON.parse(JSON.stringify(esc)), PLAN, demo ? null : store.get("orientacion", null));
   EST.reprobada[0] = D.info.formato === "finales" ? "Sin aprobar" : "A recursar";
   if (!demo) store.set("escolaridad", esc);
   render();
@@ -1167,11 +1331,16 @@ function bar(min, a, p=0, q=0, thin=false){
 // ---------- Render ----------
 function render(){
   const I = D.info;
-  const OP = !DEMO && I.otro_plan;
+  const OP = !DEMO && I.otro_plan, CA = CARR();
+  // Nombres de los ciclos de la malla: en Archivología y Bibliotecología el del medio es «Intermedio» (semestres 3 a 6).
+  Object.assign(CICLO, CA ? {1:"Ciclo Inicial", 2:"Ciclo Intermedio", 3:"Ciclo de Graduación"} : {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"});
+  const tag = $(".plan-tag");
+  tag.textContent = CA ? I.carrera_nombre : "Plan 2019";
+  tag.title = CA ? `Malla de la Licenciatura en ${I.carrera_nombre} (en prueba)` : "Esta página usa la malla del plan 2019 de la Licenciatura en Comunicación";
   renderPlanAviso(); renderOriBar();
   renderMallaRef(OP);
   $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · ejemplo"
-    : ["Licenciatura en Comunicación", I.emision && "escolaridad del " + I.emision].filter(Boolean).join(" · ");
+    : ["Licenciatura en " + (CA ? I.carrera_nombre : "Comunicación"), I.emision && "escolaridad del " + I.emision].filter(Boolean).join(" · ");
   $("#btnCargar").textContent = DEMO ? "Cargar mi escolaridad" : "Cargar otra";
   $("#btnBorrar").hidden = DEMO;
   $("#btnCargarPdf").hidden = DEMO; $("#btnXlsx").hidden = DEMO;   // en el ejemplo, el único botón para cargar es el del cuadro
@@ -1189,21 +1358,29 @@ function render(){
     ? `<b>Estás viendo un ejemplo con un estudiante ficticio de ${esc(PLAN.orientaciones[ESC.ejemplo || "PER"])}.</b>
        <p>Subí tu certificado de escolaridad en PDF (el que bajás de Bedelías) y la página te muestra tu avance, qué te falta y qué podés cursar.
        También podés arrastrar el PDF a esta ventana.</p>
-       <p>Está hecha para el <b>plan 2019</b> de la Licenciatura en Comunicación. Si tenés un plan anterior, igual te muestro tu avance por ciclo según tu escolaridad.</p>
+       <p>Está hecha para el <b>plan 2019</b> de la Licenciatura en Comunicación. Si tenés un plan anterior, igual te muestro tu avance por ciclo según tu escolaridad. También funciona, en prueba, con escolaridades de <b>Archivología</b> y <b>Bibliotecología</b>.</p>
        <div class="cta-slot"></div>
        <div class="how">El PDF se lee en tu navegador y no se sube a ningún lado.</div>
        <div class="ejemplos" role="group" aria-label="Ver el ejemplo de otra orientación"><span>Ver ejemplo de:</span>${Object.entries(PLAN.orientaciones).map(([k,n]) =>
          `<button type="button" class="btn ghost" data-ejemplo="${k}" aria-pressed="${(ESC.ejemplo || "PER") === k}">${esc(n)}</button>`).join("")}</div>`
     : avisos.join("") + `<div class="cta-slot"></div>`;
   $("#loaderTxt .cta-slot").appendChild(btnPdf);
-  renderSummary(); renderNext(); renderMallaArea(); renderFaq(); renderEsc();
+  renderSummary(); renderNext(); renderFechas(); renderMallaArea(); renderFaq(); renderEsc();
 }
 
 /** Escolaridad de otra versión del plan: se aclara qué se muestra y a quién consultar. */
 function renderPlanAviso(){
   const el = $("#planAviso"), OP = !DEMO && D.info.otro_plan;
   el.hidden = !OP;
+  el.classList.toggle("neutro", CARR());
   if (!OP) return;
+  if (CARR()){
+    el.innerHTML = `<span class="lbl">Tu carrera</span><span class="val">${esc(D.info.carrera_nombre)}</span><span class="src">en prueba</span>
+      <span class="note"><b>Te muestro tu avance según tu escolaridad</b> (créditos por módulo y requisitos para recibirte) y la malla de ${esc(D.info.carrera_nombre)}. Esta parte de la página es nueva: si algo no coincide con tu escolaridad, avisame.</span>
+      <span class="note">La página de la FIC no publica las previas de esta carrera, así que no te puedo decir qué materias podés cursar.</span>
+      <span class="row"><a class="btn ghost" href="${FORM_PDF}" target="_blank" rel="noopener" data-reporte-pdf>Algo no se leyó bien<span class="vh"> (se abre en otra pestaña)</span></a></span>`;
+    return;
+  }
   const mail = "mailto:bedelia@fic.edu.uy?subject=" + encodeURIComponent("Consulta sobre mi plan de estudios (Licenciatura en Comunicación)");
   el.innerHTML = `<span class="lbl">Tu plan</span><span class="val">Plan ${esc(D.info.plan)}</span><span class="src">según tu escolaridad</span>
     <span class="note"><b>Te muestro tu avance según tu escolaridad</b> (créditos por ciclo, por grupo y por área, y todas tus materias). La malla, con sus previas, módulos y sugerencias de materias, es del plan 2019 (en la escolaridad figura como «V.2019»), así que no aplica a tu plan: la dejo más abajo solo como referencia.</span>
@@ -1242,6 +1419,7 @@ function renderOriBar(){
 }
 
 function renderSummary(){
+  if (CARR()) return renderSummaryCarrera();
   const T = D.total, p = sumarPlan();
   const faltaCiclos = [1,2,3].reduce((s,n) => s + (D.ciclos[n] ? D.ciclos[n].falta : 0), 0);
   const faltaMin = Math.max(T.min - T.aprob, faltaCiclos);
@@ -1298,20 +1476,112 @@ function sugerencias(filtro, max=6){
 }
 const liMateria = m => `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${m.cr ?? "?"} cr · ${CICLO[m.ciclo_n]}${m.sugerida ? " · sugerida para tu orientación" : m.mi_ori ? " · tu orientación" : ""}</span></li>`;
 
+function pintarNext(items){
+  const firstTodo = items.findIndex(i => i.k === "todo" || i.k === "bad");
+  $("#next").innerHTML = items.map((i, idx) => `<details${idx === firstTodo ? " open" : ""}><summary><span class="dot ${i.k}" aria-hidden="true"></span>
+    <span><span class="t">${esc(i.t)}</span><br><span class="s">${esc(i.s)}</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${i.b}</div></details>`).join("");
+}
+
+// ---------- Archivología y Bibliotecología ----------
+const liOblig = o => `<li><button class="linkish" data-cod="${esc(o.cod)}">${esc(o.nombre)}</button><span class="m">${o.cr} cr · ${o.sem}.º sem.</span></li>`;
+function renderSummaryCarrera(){
+  const T = D.total, C = D.carrera;
+  const faltaMods = C.secciones.reduce((s,x) => s + x.falta, 0);
+  const faltaMin = Math.max(T.min - T.aprob, faltaMods);
+  const pct = Math.round(100 * T.aprob / T.min);
+  const fila = (nombre, min, aprob) => { const f = Math.max(0, min - aprob);
+    return `<li><span>${esc(nombre)}</span><span class="mono">${aprob}/${min}${f ? ` · <span class="need">faltan ${f}</span>` : ` <span class="ok">✓</span>`}</span></li>`; };
+  const cards = C.secciones.map(s => {
+    const st = s.falta ? `<span class="need">${faltanCr(s.falta)}</span>${s.pendiente ? ` · ${s.pendiente} con examen pendiente` : ""}` : `<span class="ok">✓ completo</span>`;
+    const lis = s.grupos.map(g => fila(titulo(g.nombre), g.min, g.aprob)).join("");
+    return `<div class="mod ciclo-det"><div class="k"><b>${esc(s.nombre)}</b><span>${s.aprob}/${s.min}</span></div>${bar(s.min, s.aprob, s.pendiente, 0, true)}<div class="st">${st}</div>${lis ? `<ul class="grupos">${lis}</ul>` : ""}</div>`;
+  }).concat(C.sinEmpezar.map(x => { const cr = x.obligatorias.reduce((a,o) => a + (o.cr||0), 0);
+    return `<div class="mod ciclo-det"><div class="k"><b>${esc(x.nombre)}</b><span>0</span></div><div class="st">Todavía no tenés materias en este módulo · ${x.obligatorias.length} obligatoria${x.obligatorias.length === 1 ? "" : "s"}, ${cr} créditos</div></div>`; })).join("");
+  $("#summary").innerHTML = `
+    <div class="card">
+      <div class="hero">
+        <div><div class="eyebrow">Créditos aprobados</div>
+          <div class="big"><span class="mono">${T.aprob}</span><small>de ${T.min} · ${pct}%</small></div></div>
+        <p>Te faltan como mínimo <b>${faltaMin} créditos</b>.${faltaMods > T.min - T.aprob ? ` Son más que los ${T.min - T.aprob} hasta ${T.min} porque cada módulo tiene su propio mínimo y lo que sobra en uno no completa otro.` : ""}${I_prom()}</p>
+      </div>
+      <div style="margin-top:14px">${bar(T.min, T.aprob, T.pendiente, 0)}</div>
+      <div class="legend"><span><i style="background:var(--fill-ok)"></i>Aprobados</span><span><i style="background:var(--fill-warn)"></i>Examen pendiente (${T.pendiente})</span></div>
+    </div>
+    <div class="mods ciclos-det">${cards}</div>
+    <div class="foot">Los mínimos de cada módulo salen del resumen de avance de tu escolaridad. Bedelía solo muestra los módulos en los que ya tenés materias: los demás los saqué de la malla.</div>`;
+}
+function renderNextCarrera(items){
+  const C = D.carrera;
+  const linkElectivas = `<a href="${esc(C.electivas_url)}" target="_blank" rel="noopener">Lista de electivas<span class="vh"> (se abre en otra pestaña)</span></a>`;
+  for (const s of C.secciones){
+    const gs = s.grupos.filter(g => g.min > g.aprob);
+    if (!s.falta && !gs.length) continue;
+    if (s.opcionales){
+      items.push({k:"todo", t:"Completar opcionales", s: [s.falta && faltanCr(s.falta), ...gs.map(g => `${titulo(g.nombre)}: faltan ${g.min - g.aprob}`)].filter(Boolean).join(" · "),
+        b: `<ul>${s.grupos.map(g => `<li><span>${esc(titulo(g.nombre))}</span><span class="m">${g.aprob} de ${g.min}${g.aprob >= g.min ? " ✓" : ""}</span></li>`).join("")}</ul>
+          <p class="hint">Las optativas que se ofrecen están al final de la malla. Las electivas se hacen en otras facultades: ${linkElectivas}.</p>`});
+    } else {
+      items.push({k:"todo", t:"Completar " + s.nombre, s: faltanCr(s.falta) + (s.pendiente ? ` · ${s.pendiente} con examen pendiente` : ""),
+        b: s.obligatorias.length ? `<p class="hint">Obligatorias de este módulo que todavía no aprobaste:</p><ul>${s.obligatorias.map(liOblig).join("")}</ul>`
+          : `<p class="hint">Ya aprobaste todas las obligatorias que la malla pone en este módulo. ${linkBedelia("Consultá con Bedelía qué te falta ›")}</p>`});
+    }
+  }
+  if (C.sinEmpezar.length) items.push({k:"todo", t:"Módulos que todavía no empezaste", s: C.sinEmpezar.map(x => x.nombre).join(" · "),
+    b: C.sinEmpezar.map(x => `<p class="hint"><b>${esc(x.nombre)}</b></p><ul>${x.obligatorias.map(liOblig).join("")}</ul>`).join("")
+      + `<p class="hint">Bedelía muestra el mínimo de cada módulo recién cuando tenés materias en él.</p>`});
+  if (C.tfg.ok) items.push({k:"ok", t:"Podés hacer el Trabajo Final de Grado", s:`Tenés más de ${C.tfg.min} créditos`, b:`<p class="hint">Vale 30 créditos y se acredita en el Ciclo de Graduación.</p>`});
+  if (!items.length) items.push({k:"ok", t:"No tenés pendientes urgentes", s:"Cubriste los mínimos de cada módulo", b:`<p class="hint">Revisá los requisitos para recibirte, abajo.</p>`});
+  pintarNext(items);
+  const pills = C.requisitos.map(r => `<span class="pill ${r.ok ? "p-ok" : "p-idle"}">${r.ok ? "✓ " : ""}${esc(r.req)}${r.ok ? "" : `: ${r.aprob}/${r.min}`}</span>`);
+  pills.push(`<span class="pill ${C.tfg.ok ? "p-ok" : "p-idle"}">${C.tfg.ok ? "✓ " : ""}TFG: ${C.tfg.ok ? "ya podés" : `desde ${C.tfg.min} créditos`}</span>`);
+  $("#checks").innerHTML = `<div class="top"><span class="eyebrow">Requisitos para recibirte</span><div class="pills">${pills.join("")}</div></div>
+    <details><summary>Ver detalle de los requisitos ›</summary>
+      <ul>${C.requisitos.map(r => `<li><span>${esc(r.req)}</span><span class="m">${r.aprob} de ${r.min} créditos${r.ok ? " ✓" : ""}</span></li>`).join("")}
+        <li><span>Trabajo Final de Grado (30 créditos)</span><span class="m">se defiende con ${C.tfg.min} créditos aprobados · tenés ${D.total.aprob}</span></li></ul>
+      <p class="hint">Según la malla curricular de la FIC. ${linkBedelia("Confirmalo con Bedelía ›")}</p>
+    </details>`;
+}
+function abrirCarrera(m, ucs, lbl, cls){
+  const C = D.carrera;
+  $("#detBody").innerHTML = `
+    <div class="hd"><div><h3 id="detTitle">${esc(m.nombre)}</h3><div class="code">${[m.cod_real, m.tipo === "oblig" ? "obligatoria" : "optativa"].filter(Boolean).map(esc).join(" · ")}</div></div>
+      <button type="button" class="x" id="detX" aria-label="Cerrar">×</button></div>
+    <div style="margin-top:10px"><span class="pill ${cls}">${lbl}</span></div>
+    <dl class="facts">
+      <div><dt>Créditos</dt><dd class="mono">${m.cr ?? "sin dato"}</dd></div>
+      <div><dt>Semestre</dt><dd>${m.sem ? `${m.sem}.º · ${CICLO[m.ciclo_n]}` : m.dictado ? "Se dicta en semestre " + esc(m.dictado.toLowerCase()) : "sin dato"}</dd></div>
+      ${m.mod ? `<div><dt>Módulo</dt><dd>${esc(C.modulos[m.mod] || m.mod)}</dd></div>` : ""}
+      ${m.carreras ? `<div><dt>Carreras</dt><dd>${esc(m.carreras.join(", "))}</dd></div>` : ""}
+    </dl>
+    ${m.alterna_con ? `<p>Elegís entre esta y <b>${esc(m.alterna_con)}</b>.</p>` : ""}
+    ${m.condicional ? `<p>${esc(m.condicional)}</p>` : ""}
+    ${m.act.includes("EXT") ? "<p>Acredita como extensión.</p>" : ""}
+    ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
+    ${m.nota && !m.alterna_con ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
+    <h4>Previas</h4><p>La página de la FIC no publica las previas de esta carrera.</p>
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}`;
+  $("#detX").onclick = () => $("#det").close();
+  if (!$("#det").open) $("#det").showModal();
+  $("#detBody").scrollTop = 0;
+}
+
 function renderNext(){
   const items = [], p = sumarPlan();
-  const pend = D.ucs.filter(u => u.estado === "pendiente_examen");
+  // Una misma materia puede figurar dos veces (la segunda con 0 créditos): se muestra una sola.
+  const pend = D.ucs.filter((u, i, a) => u.estado === "pendiente_examen" && !(u.cr === 0 && a.some(v => v !== u && v.estado === u.estado && v.nombre === u.nombre && v.cr > 0)));
+  const secNombre = c => { const x = CARR() && D.carrera.secciones.find(s => s.clave === c); return x ? x.nombre : titulo(c || ""); };
   const emision = parseFecha(D.info.emision);
   if (pend.length) items.push({k:"todo", t:`Rendir ${pend.length === 1 ? "el examen pendiente" : `${pend.length} exámenes pendientes`}`,
     s:`${pend.reduce((s,u)=>s+u.cr,0)} créditos sin volver a cursar`,
     b:`<ul>${pend.map(u => { const viejo = emision && u.fecha_curso && (emision - parseFecha(u.fecha_curso)) / 864e5 > 540;
-      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${u.cr} cr · ${CICLO[u.ciclo_n]} · curso ${u.fecha_curso}</span></li>`; }).join("")}</ul>`});
+      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${u.cr} cr · ${u.ciclo_n ? CICLO[u.ciclo_n] : esc(secNombre(u.ciclo))} · curso ${u.fecha_curso}</span></li>`; }).join("")}</ul>${proximoExamen()}`});
   const rep = D.ucs.filter(u => u.estado === "reprobada");
   const oblig = rep.filter(u => { const m = D.malla.find(x => x.cod === u.cod); return m && m.tipo === "oblig"; });
   if (oblig.length) items.push({k:"bad", t: D.info.formato === "finales" ? "Obligatorias sin aprobar" : "Recursar obligatorias", s: oblig.map(nombreUC).join(", "),
     b:`<ul>${oblig.map(u => { const m = D.malla.find(x => x.cod === u.cod);
       return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${reprobTxt(u.reprobaciones)}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
-      <p class="hint">Sin estas no cerrás los créditos obligatorios del ciclo, aunque llegues al total con opcionales.</p>`});
+      <p class="hint">Sin estas no cerrás los créditos obligatorios del ${CARR() ? "módulo" : "ciclo"}, aunque llegues al total con opcionales.</p>`});
+  if (CARR()) return renderNextCarrera(items);
   const OP = !DEMO && D.info.otro_plan;
   // Planes que no son el 2019: lo que falta en cada ciclo, por grupo y área, según el resumen de avance.
   if (OP) [1,2,3].forEach(n => { const c = D.ciclos[n]; if (!c || (!c.falta && !c.comunesFalta)) return;
@@ -1334,9 +1604,7 @@ function renderNext(){
   if (tfgOk && !OP) items.push({k:"ok", t:"Anotate al " + sem, s:`Cumplís los ${D.tfg.length} requisitos de ingreso`,
     b: tfgLista + tfgExtra + `<p class="hint">Son dos seminarios obligatorios de 10 créditos (7.º y 8.º semestre) que cuentan para Graduación.</p>`});
   if (!items.length) items.push({k:"ok", t:"No tenés pendientes urgentes", s: OP ? "Tenés cubiertos los mínimos de cada ciclo" : "Mirá abajo qué materias podés cursar", b:`<p class="hint">Revisá la barra de créditos de arriba para ver cuánto te falta en cada ciclo.</p>`});
-  const firstTodo = items.findIndex(i => i.k === "todo" || i.k === "bad");
-  $("#next").innerHTML = items.map((i, idx) => `<details${idx === firstTodo ? " open" : ""}><summary><span class="dot ${i.k}" aria-hidden="true"></span>
-    <span><span class="t">${esc(i.t)}</span><br><span class="s">${esc(i.s)}</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${i.b}</div></details>`).join("");
+  pintarNext(items);
 
   // Requisitos: pastillas de un vistazo, con el detalle plegado.
   const corto = {"Experiencia de extensión":"Extensión", "Experiencia de investigación":"Investigación", "Práctica preprofesional":"Práctica preprofesional",
@@ -1355,6 +1623,51 @@ function renderNext(){
 }
 function parseFecha(s){ if (!s) return null; const [d,m,y] = s.split("/"); return new Date(+y, m-1, +d); }
 
+// ---------- Calendario académico ----------
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","set","oct","nov","dic"];
+const hoyCal = () => { const h = window.HOY_PRUEBA ? new Date(window.HOY_PRUEBA + "T00:00") : new Date(); h.setHours(0,0,0,0); return h; };
+const fISO = s => s ? new Date(s + "T00:00") : null;
+const fCorta = d => `${d.getDate()}/${d.getMonth() + 1}`;
+const rango = (a, b) => b && +fISO(b) !== +fISO(a) ? `${fCorta(fISO(a))} al ${fCorta(fISO(b))}` : fCorta(fISO(a));
+const enDias = n => n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`;
+/** Eventos que todavía no terminaron, en orden. Los de ingreso a la carrera no se muestran. */
+function proximasFechas(){
+  if (!CALENDARIO) return [];
+  const hoy = hoyCal();
+  return CALENDARIO.eventos.filter(e => e.tipo !== "ingreso" && fISO(e.hasta || e.desde) >= hoy)
+    .sort((a, b) => fISO(a.desde) - fISO(b.desde));
+}
+function cuandoTxt(e){
+  const hoy = hoyCal(), d = Math.round((fISO(e.desde) - hoy) / 864e5);
+  if (d > 0) return enDias(d);
+  if (!e.hasta) return "desde " + fCorta(fISO(e.desde));
+  const f = Math.round((fISO(e.hasta) - hoy) / 864e5);
+  return f === 0 ? "termina hoy" : `termina ${enDias(f)}`;
+}
+function renderFechas(){
+  const ev = proximasFechas().slice(0, 4), el = $("#fechas"), hoy = hoyCal();
+  $("#fechasSub").innerHTML = CALENDARIO ? `Según el calendario académico ${CALENDARIO.anio} de la FIC. <a href="${CALENDARIO.url}" target="_blank" rel="noopener">Ver el calendario completo<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
+  if (!ev.length){
+    el.innerHTML = `<li><span class="vacio">Todavía no tengo cargado el calendario ${CALENDARIO ? CALENDARIO.anio + 1 : ""}. Mirá las fechas en ${linkBedelia("el sitio de Bedelía")}.</span></li>`;
+    return;
+  }
+  el.innerHTML = ev.map(e => {
+    const ini = fISO(e.desde), ahora = ini <= hoy;
+    const sub = e.tramos ? e.tramos.map(([a, b]) => rango(a, b)).join(" y ") : e.hasta ? rango(e.desde, e.hasta) : "desde el " + fCorta(ini);
+    const ins = e.inscripciones_desde ? ` · inscripciones desde el ${fCorta(fISO(e.inscripciones_desde))}` : "";
+    const det = e.detalle ? `<ul class="det">${e.detalle.map(([t, a, b]) => `<li><span>${esc(t)}</span><span>${rango(a, b)}</span></li>`).join("")}</ul>` : "";
+    return `<li class="${ahora ? "ahora" : ""}"><span class="dia" aria-hidden="true"><b>${ini.getDate()}</b><span>${MESES[ini.getMonth()]}</span></span>
+      <span><span class="t">${esc(e.titulo)}</span><br><span class="s">${sub}${ins}</span>${det}</span><span class="cuando">${cuandoTxt(e)}</span></li>`;
+  }).join("");
+}
+/** Próximo período de exámenes, para el aviso de exámenes pendientes. */
+function proximoExamen(){
+  const e = proximasFechas().find(x => x.tipo === "examenes"); if (!e) return "";
+  const r = e.tramos ? e.tramos.map(([a, b]) => rango(a, b)).join(" y ") : rango(e.desde, e.hasta);
+  const ya = fISO(e.desde) <= hoyCal();
+  return `<p class="hint">${ya ? "Período de exámenes en curso" : "Próximo período de exámenes"}: <b>${esc(e.titulo.replace(/^Exámenes de /, ""))}</b>, ${r}${e.inscripciones_desde && !ya ? `. Inscripciones desde el ${fCorta(fISO(e.inscripciones_desde))}` : ""}.</p>`;
+}
+
 function seg(el, key, opts){
   el.innerHTML = opts.map(([v,l]) => `<button type="button" data-v="${v}" aria-pressed="${F[key]===v}">${l}</button>`).join("");
   el.onclick = e => { const b = e.target.closest("button"); if (!b) return; F[key] = b.dataset.v; store.set("filtros", F);
@@ -1365,11 +1678,19 @@ function seg(el, key, opts){
 const MALLA_SIG = $("#bloqueMalla").nextElementSibling;
 function renderMallaRef(OP){
   const blq = $("#bloqueMalla");
-  blq.parentNode.insertBefore(blq, OP ? $("#ayuda") : MALLA_SIG);
+  const CA = CARR();
+  blq.parentNode.insertBefore(blq, OP && !CA ? $("#ayuda") : MALLA_SIG);
   blq.classList.toggle("ref", OP);
-  $("#mallaTit").textContent = OP ? "Malla del plan 2019 (referencia)" : "Tu malla";
-  $("#mallaSub").textContent = OP ? "No es tu avance: ese está arriba, por ciclo." : "Tocá una materia para ver previas y detalles, o para sumarla a tu plan.";
+  $("#mallaTit").textContent = CA ? "Malla de " + D.info.carrera_nombre : OP ? "Malla del plan 2019 (referencia)" : "Tu malla";
+  $("#mallaSub").textContent = CA ? "Tocá una materia para ver sus datos." : OP ? "No es tu avance: ese está arriba, por ciclo." : "Tocá una materia para ver previas y detalles, o para sumarla a tu plan.";
   const nota = $("#mallaRef");
+  if (CA){
+    const C = D.carrera;
+    nota.hidden = false; $("#mallaCuerpo").hidden = false;
+    nota.innerHTML = `<p>En verde, lo que ya aprobaste. Las optativas cambian año a año: abajo de todo están las que se ofrecen ahora. Las electivas se hacen en otras facultades: <a href="${esc(C.electivas_url)}" target="_blank" rel="noopener">mirá la lista de electivas<span class="vh"> (se abre en otra pestaña)</span></a>.</p>
+      <p>Datos de la <a href="${esc(C.url)}" target="_blank" rel="noopener">malla curricular de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>${C.actualizada ? `, actualizada el ${esc(C.actualizada)}` : ""}.</p>`;
+    return;
+  }
   nota.hidden = !OP; $("#mallaCuerpo").hidden = OP && !mallaRefAbierta;
   if (!OP) return;
   nota.innerHTML = `<p>Marco como aprobadas solo las materias que figuran igual en el plan 2019. Lo que cursaste en tu plan con otro nombre puede valer como equivalente: eso lo decide Bedelía.</p>
@@ -1410,7 +1731,7 @@ function renderMalla(){
     const orden = (a,b) => (b.sugerida - a.sugerida) || (b.mi_ori - a.mi_ori) || a.nombre.localeCompare(b.nombre);
     let html = "";
     for (const n of [1,2,3]){
-      const sems = n === 1 ? [1,2] : n === 2 ? [3,4,5] : [6,7,8];
+      const sems = CARR() ? D.carrera.ciclos[n].sems : n === 1 ? [1,2] : n === 2 ? [3,4,5] : [6,7,8];
       const c = D.ciclos[n];
       let cuerpo = "";
       for (const s of sems){
@@ -1430,17 +1751,22 @@ function renderMalla(){
         html += `<div class="ciclo-h"><h3>${CICLO[n]}</h3>${c && !R ? `<span class="mono">${c.aprob}/${c.min} créditos</span>` : ""}</div>${cuerpo}`;
       }
     }
+    // Optativas de Archivología y Bibliotecología: no tienen semestre fijo.
+    const sinSem = D.malla.filter(m => !m.sem).sort(orden);
+    if (sinSem.length) html += `<div class="ciclo-h"><h3>Optativas</h3><span class="mono">cambian año a año</span></div>
+      <div class="sem"><div class="lbl">–</div><div class="rows"><div class="chips">${sinSem.map(ficha).join("")}</div></div></div>`;
     el.innerHTML = html;
     el.querySelectorAll("details.fold").forEach(d => d.addEventListener("toggle", () => {
       cicloAbierto[d.dataset.n] = d.open; d.querySelector(".more").textContent = d.open ? "Ocultar" : "Ver"; }));
   } else {
     const order = {reprobada:0, tfg:1, disponible:2, pendiente_examen:3, bloqueada:4, no_dicta:5, ref:5, aprobada:6}, R = REF();
-    const rows = D.malla.filter(filtrar).sort((a,b) => (order[vEst(a)]-order[vEst(b)]) || (b.mi_ori - a.mi_ori) || (a.sem - b.sem) || a.nombre.localeCompare(b.nombre));
+    const rows = D.malla.filter(filtrar).sort((a,b) => (order[vEst(a)]-order[vEst(b)]) || (b.mi_ori - a.mi_ori) || ((a.sem || 9) - (b.sem || 9)) || a.nombre.localeCompare(b.nombre));
     const p = sumarPlan();
     el.innerHTML = `<div class="list">${rows.length ? rows.map(m => {
       const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : estInfo(vEst(m));
       const need = (!R && m.estado === "disponible" && m.mod_destino && faltaMod(m.mod_destino, p) > 0) ? `<span class="tag need">suma a ${m.mod_destino}</span>` : "";
-      const meta = R ? [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.nota].filter(Boolean).map(esc).join(" · ")
+      const meta = CARR() ? [m.cod_real, m.sem ? `${m.sem}.º sem.` : m.dictado && `semestre ${m.dictado.toLowerCase()}`, m.tipo === "oblig" ? "obligatoria" : "optativa", m.mod && D.carrera.modulos[m.mod], m.nota].filter(Boolean).map(esc).join(" · ")
+        : R ? [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.nota].filter(Boolean).map(esc).join(" · ")
         : [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.mod_destino, m.faltan.length ? "falta: " + m.faltan.map(f => f.nombre).join(", ") : "", m.nota].filter(Boolean).map(esc).join(" · ");
       return `<button type="button" class="item" data-cod="${esc(m.cod)}"><span class="nm">${esc(m.nombre)}${m.mi_ori && !R ? `<span class="tag mine">${esc(D.info.orientacion)}</span>` : ""}${need}</span>
         <span class="side"><span class="pill ${cls}">${lbl}</span><span class="cr">${m.cr ?? "?"} cr</span></span><span class="meta">${meta}</span></button>`;
@@ -1470,7 +1796,8 @@ function renderFaq(){
   const guia = $("#guiaPdf");
   const pasos = guia ? guia.querySelector(".pasos").outerHTML + guia.querySelector(".nota-guia").outerHTML : "";
   const OP = !DEMO && D.info.otro_plan;
-  const solo2019 = /^¿Qué son los módulos|^¿Cómo cuenta mi orientación|^¿Qué es una previa|^¿Qué necesito además|^¿Cuándo puedo hacer el Seminario/;
+  const solo2019 = CARR() ? /^¿Qué son los ciclos|^¿Qué son los módulos|^¿Cómo cuenta mi orientación|^¿Qué es una previa|^¿Qué necesito además|^¿Cuándo puedo hacer el Seminario/
+    : /^¿Qué son los módulos|^¿Cómo cuenta mi orientación|^¿Qué es una previa|^¿Qué necesito además|^¿Cuándo puedo hacer el Seminario/;
   const qs = [
     ["¿Cómo bajo mi escolaridad de Bedelías?", pasos],
     ["¿Qué es un crédito y cuántos necesito?", `<p>Cada materia vale una cantidad de créditos (un crédito equivale a unas 15 horas de trabajo, entre clases y estudio). Para recibirte necesitás <b>360 créditos</b>, repartidos de forma que cumplas los mínimos de cada ciclo y de cada módulo.</p>`],
@@ -1498,7 +1825,7 @@ function renderEsc(){
   for (const u of D.ucs){
     if (u.ciclo !== ciclo){ ciclo = u.ciclo; html += `<tr class="grp"><td colspan="4">${esc(titulo(String(ciclo).replace(/^\d - /,"")))}</td></tr>`; }
     const [l,c] = est[u.estado];
-    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${esc(titulo(u.grupo))} · ${esc(titulo(u.area))}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}${u.cod || D.info.otro_plan ? "" : " · fuera de la malla actual"}</div></td>
+    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${[u.grupo, u.area].filter(Boolean).map(x => esc(titulo(x))).join(" · ") || "&nbsp;"}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}${u.cod || D.info.otro_plan ? "" : " · fuera de la malla actual"}</div></td>
       <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${u.fecha_final || u.fecha_curso || "–"}</td></tr>`;
   }
   $("#tEsc").innerHTML = html + "</tbody>";
@@ -1507,6 +1834,7 @@ function renderEsc(){
 
 // ---------- Detalle de módulo ----------
 function abrirModulo(k){
+  if (!D.modulos[k]) return;
   const m = D.modulos[k], p = sumarPlan(), L = materiasDeModulo(k);
   const f0 = Math.max(0, m.min - m.aprob), f = faltaMod(k, p), nMin = materiasMinimas(k, f);
   const crPlan = L.enElPlan.reduce((s,x)=>s+(x.cr||0),0);
@@ -1554,8 +1882,9 @@ function abrirModulo(k){
 function abrir(cod, volverA){
   const m = D.malla.find(x => x.cod === cod); if (!m) return;
   const ucs = D.ucs.filter(u => u.cod === cod);
-  const R = REF();
+  const R = REF(), CA = CARR();
   const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : estInfo(vEst(m));
+  if (CA) return abrirCarrera(m, ucs, lbl, cls);
   const oris = m.ori.map(o => PLAN.orientaciones[o]).join(", ") || "Ninguna";
   const act = {EXT:"extensión", INV:"investigación", PPP:"práctica preprofesional"};
   $("#detBody").innerHTML = `
@@ -1646,7 +1975,8 @@ async function leerPDF(file){
     $("#anuncio").textContent = `Escolaridad cargada: ${D.ucs.length} materias, ${D.total.aprob} de ${D.total.min} créditos.`;
     contar("pdf-cargado-" + (esc.info.formato || "desconocido"), "PDF cargado (" + (esc.info.formato || "?") + ")");
     if (esc.info.origen !== "original") contar(`pdf-origen-${esc.info.origen}`, "PDF cargado: " + esc.info.origen);
-    if (D.info.otro_plan) contar("pdf-otro-plan-" + D.info.plan, "PDF de otro plan (" + D.info.plan + ")");
+    if (D.carrera) contar("pdf-carrera-" + D.info.carrera_id, "PDF de " + D.info.carrera_nombre);
+    else if (D.info.otro_plan) contar("pdf-otro-plan-" + D.info.plan, "PDF de otro plan (" + D.info.plan + ")");
     if (esc.diag.lector === "contenido") contar("pdf-lector-contenido", "Se usó el lector por contenido");
     if (esc.diag.validacion && esc.diag.validacion !== "ok") contar("pdf-lectura-dudosa", "La lectura no cuadró con el resumen de avance");
     window.scrollTo({top:0, behavior:"smooth"});
@@ -1696,17 +2026,22 @@ $("#btnXlsx").onclick = async () => {
     if (!window.XLSX) await cargarScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
     const X = window.XLSX, wb = X.utils.book_new();
     const est = {aprobada:"Aprobada", pendiente_examen:"Curso aprobado, examen pendiente", reprobada:"Sin aprobar"};
-    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.ucs.map(u => ({"Unidad curricular": nombreUC(u), "Nombre en la escolaridad": u.nombre, "Código": u.cod || "", "Créditos": u.cr,
-      "Ciclo": u.ciclo, "Grupo": u.grupo, "Área": u.area, "Estado": est[u.estado], "Fecha curso": u.fecha_curso || "", "Fecha resultado": u.fecha_final || "",
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.ucs.map(u => ({"Unidad curricular": nombreUC(u), "Nombre en la escolaridad": u.nombre, "Código": (CARR() ? u.cod_real : u.cod) || "", "Créditos": u.cr,
+      [CARR() ? "Módulo" : "Ciclo"]: u.ciclo, "Grupo": u.grupo, "Área": u.area, "Estado": est[u.estado], "Fecha curso": u.fecha_curso || "", "Fecha resultado": u.fecha_final || "",
       "Concepto": u.concepto || "", "Reprobaciones": u.reprobaciones, "Acredita": u.act.join(", ")}))), "Escolaridad");
     const res = [];
     for (const n of [1,2,3]){ const c = D.ciclos[n]; if (!c) continue;
       res.push({"Ciclo": CICLO[n], "Grupo / área": "TOTAL DEL CICLO", "Mínimo": c.min, "Aprobados": c.aprob, "Faltan": c.falta});
       c.grupos.forEach(g => { res.push({"Ciclo": CICLO[n], "Grupo / área": titulo(g.nombre), "Mínimo": g.min, "Aprobados": g.aprob, "Faltan": Math.max(0, g.min - g.aprob)});
         g.areas.forEach(a => res.push({"Ciclo": CICLO[n], "Grupo / área": "   " + titulo(a.nombre), "Mínimo": a.min, "Aprobados": a.aprob, "Faltan": Math.max(0, a.min - a.aprob)})); }); }
+    if (CARR()) D.carrera.secciones.forEach(s => { res.push({"Ciclo": "Módulo", "Grupo / área": s.nombre, "Mínimo": s.min, "Aprobados": s.aprob, "Faltan": s.falta});
+      s.grupos.forEach(g => res.push({"Ciclo": "Módulo", "Grupo / área": "   " + titulo(g.nombre), "Mínimo": g.min, "Aprobados": g.aprob, "Faltan": Math.max(0, g.min - g.aprob)})); });
     if (!D.info.otro_plan) Object.entries(D.modulos).forEach(([k,m]) => res.push({"Ciclo": "Módulo", "Grupo / área": `${k} · ${m.nombre}`, "Mínimo": m.min, "Aprobados": m.aprob, "Faltan": Math.max(0, m.min - m.aprob)}));
     res.push({"Ciclo": "TOTAL DEL PLAN", "Grupo / área": "", "Mínimo": D.total.min, "Aprobados": D.total.aprob, "Faltan": Math.max(0, D.total.min - D.total.aprob)});
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(res), "Resumen");
+    if (CARR()) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.malla.map(m => ({"Código": m.cod_real || "", "Materia": m.nombre, "Créditos": m.cr ?? "",
+      "Módulo": (m.mod && D.carrera.modulos[m.mod]) || "", "Semestre": m.sem || "", "Tipo": m.tipo === "oblig" ? "Obligatoria" : "Optativa",
+      "Estado": estInfo(vEst(m))[0], "Observaciones": m.nota || ""}))), "Malla");
     if (!D.info.otro_plan) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.malla.map(m => ({"Código": m.cod, "Materia": m.nombre, "Créditos": m.cr ?? "", "Módulo": m.mod || "", "Semestre": m.sem,
       "Tipo": m.tipo === "oblig" ? "Obligatoria" : "Opcional", "Orientaciones": m.ori.join(", "), "Previas": m.prev.map(x => `${x.nombre} (${x.tipo})`).join("; "),
       "Estado": (enPlan(m) ? "En mi plan" : EST[m.estado][0]), "Observaciones": m.nota || ""}))), "Malla");
