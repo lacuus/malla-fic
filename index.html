@@ -386,7 +386,7 @@ footer a{color:var(--accent)}
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>Malla FIC <span class="plan-tag" title="Esta página usa la malla del plan 2019 de la Licenciatura en Comunicación">Plan 2019</span></h1>
+      <h1>Malla FIC <span class="plan-tag" title="Lee escolaridades del plan 2019 y del plan 2012">Plan 2019 · 2012</span></h1>
       <div class="sub" id="sub">Licenciatura en Comunicación</div>
     </div>
     <div class="actions">
@@ -1335,11 +1335,13 @@ function render(){
   // Nombres de los ciclos de la malla: en Archivología y Bibliotecología el del medio es «Intermedio» (semestres 3 a 6).
   Object.assign(CICLO, CA ? {1:"Ciclo Inicial", 2:"Ciclo Intermedio", 3:"Ciclo de Graduación"} : {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"});
   const tag = $(".plan-tag");
-  tag.textContent = CA ? I.carrera_nombre : "Plan 2019";
-  tag.title = CA ? `Malla de la Licenciatura en ${I.carrera_nombre} (en prueba)` : "Esta página usa la malla del plan 2019 de la Licenciatura en Comunicación";
+  tag.textContent = DEMO ? "Plan 2019 · 2012" : CA ? I.carrera_nombre : OP ? "Plan " + (I.plan || "anterior") : "Plan 2019";
+  tag.title = DEMO ? "Lee escolaridades del plan 2019 y del plan 2012"
+    : CA ? `Malla de la Licenciatura en ${I.carrera_nombre} (en prueba)`
+    : OP ? "Tu plan según la escolaridad: el avance sale del resumen de Bedelía" : "Malla del plan 2019 de la Licenciatura en Comunicación";
   renderPlanAviso(); renderOriBar();
   renderMallaRef(OP);
-  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · ejemplo"
+  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · Archivología · Bibliotecología"
     : ["Licenciatura en " + (CA ? I.carrera_nombre : "Comunicación"), I.emision && "escolaridad del " + I.emision].filter(Boolean).join(" · ");
   $("#btnCargar").textContent = DEMO ? "Cargar mi escolaridad" : "Cargar otra";
   $("#btnBorrar").hidden = DEMO;
