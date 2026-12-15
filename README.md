@@ -1,6 +1,6 @@
 # Malla FIC
 
-Herramienta para ver el avance en la Licenciatura en Comunicación (FIC, UdelaR, plan 2019).
+Herramienta para ver el avance en la Licenciatura en Comunicación (FIC, UdelaR, plan 2019). También lee, en prueba, escolaridades de las licenciaturas en Archivología y Bibliotecología.
 
 Subís tu certificado de escolaridad en PDF (el de Bedelías) y la página muestra créditos por ciclo y por módulo, previas, qué podés cursar y requisitos para recibirte.
 
