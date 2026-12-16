@@ -132,6 +132,8 @@ details.guia .nota-guia{margin:10px 0 0;font-size:13px;color:var(--muted);max-wi
 .oribar .note b{color:var(--ink)}
 .oribar .row{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
 #planAviso.neutro{background:var(--surface);border-color:var(--line)}
+/* Aviso de «en prueba»: en su propio renglón y resaltado. */
+.oribar .note.nuevo{color:var(--ink);background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;padding:7px 10px;font-weight:500}
 .plan-tag{display:inline-block;vertical-align:middle;margin-left:8px;font:600 12px/1 var(--f-mono);padding:5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
 .mods.ciclos-det{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mod.ciclo-det{cursor:default}
@@ -158,6 +160,22 @@ details.guia .nota-guia{margin:10px 0 0;font-size:13px;color:var(--muted);max-wi
 .tramo .lab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin-top:7px;font-size:14px}
 .tramo .lab b{font-weight:600}
 .tramo .st{font-size:13px;margin-top:1px}
+.tramo .cab,.tramo .st-cel{display:none}
+@media (max-width:560px){
+  .tramo .lab{justify-content:flex-start;align-items:baseline;flex-wrap:nowrap;gap:5px}
+  .tramo .lab b{flex-shrink:0}
+  .tramo .lab .mono{margin-left:auto;flex-shrink:0;padding-left:2px;font-size:13px}
+  .tramo .cab{display:inline;margin-top:0;min-width:0;font-size:12.5px}
+  .tramo .st-pc{display:none}
+  .tramo .st-cel{display:block}
+  /* En celular: nombre y estado arriba de la barra; el resto, abajo y en gris. */
+  .ribbon{gap:16px}
+  .tramo{display:flex;flex-direction:column}
+  .tramo .lab{order:0;margin-top:0}
+  .tramo .bar{order:1;margin-top:7px}
+  .tramo .st-cel{order:2;margin-top:5px}
+  .tramo .st-cel span{color:inherit;font-weight:inherit}
+}
 .st{color:var(--muted)} .st .need{color:var(--ink);font-weight:600} .st .bad{color:var(--bad);font-weight:600} .st .ok{color:var(--ok);font-weight:600}
 .mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .mod{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer}
@@ -1213,7 +1231,7 @@ const store = {
   del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
 };
 const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
-const VERSION = "2026-12-15";
+const VERSION = "2026-12-16";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
@@ -1395,7 +1413,8 @@ function renderPlanAviso(){
   if (!OP) return;
   if (CARR()){
     el.innerHTML = `<span class="lbl">Tu carrera</span><span class="val">${esc(D.info.carrera_nombre)}</span><span class="src">en prueba</span>
-      <span class="note"><b>Te muestro tu avance según tu escolaridad</b> (créditos por módulo y requisitos para recibirte) y la malla de ${esc(D.info.carrera_nombre)}. Esta parte de la página es nueva: si algo no coincide con tu escolaridad, avisame.</span>
+      <span class="note"><b>Te muestro tu avance según tu escolaridad</b> (créditos por módulo y requisitos para recibirte) y la malla de ${esc(D.info.carrera_nombre)}.</span>
+      <span class="note nuevo">Esta parte de la página es nueva: si algo no coincide con tu escolaridad, avisame.</span>
       <span class="note">La página de la FIC no publica las previas de esta carrera, así que no te puedo decir qué materias podés cursar.</span>
       <span class="row"><a class="btn ghost" href="${FORM_PDF}" target="_blank" rel="noopener" data-reporte-pdf>Algo no se leyó bien<span class="vh"> (se abre en otra pestaña)</span></a></span>`;
     return;
@@ -1446,14 +1465,19 @@ function renderSummary(){
   const ns = [1,2,3].filter(n => D.ciclos[n]);
   const tramos = ns.map(n => {
     const c = D.ciclos[n], f = faltaCiclo(n, p);
+    // h: texto en computadora. En celular, lo principal (c) va al lado del nombre del ciclo y el resto (r) abajo.
     const partes = [];
-    if (c.comunesFalta) partes.push(`<span class="bad">faltan ${c.comunesFalta} obligatorios</span>`);
+    if (c.comunesFalta) partes.push({h: `<span class="bad">faltan ${c.comunesFalta} obligatorios</span>`});
     const cont = [c.pendiente && "lo pendiente", p.c[n] && "tu plan"].filter(Boolean).join(" y ");
-    if (f) partes.push(`<span class="need">faltan ${f}</span>${cont ? " contando " + cont : ""}`);
-    else if (c.falta) partes.push(`<span class="ok">cubierto</span> con lo pendiente${p.c[n] ? " y tu plan" : ""}`);
-    else if (!c.comunesFalta) partes.push(`<span class="ok">✓ completo</span>`);
+    if (f) partes.push({h: `<span class="need">faltan ${f}</span>${cont ? " contando " + cont : ""}`, c: `<span class="need">faltan ${f}</span>`, r: cont ? "contando " + cont : ""});
+    else if (c.falta) partes.push({h: `<span class="ok">cubierto</span> con lo pendiente${p.c[n] ? " y tu plan" : ""}`, c: `<span class="ok">cubierto</span>`, r: `con lo pendiente${p.c[n] ? " y tu plan" : ""}`});
+    else if (!c.comunesFalta) partes.push({h: `<span class="ok">✓ completo</span>`, c: `<span class="ok">✓ completado</span>`, r: ""});
+    const [pri, ...demas] = partes;
+    const cab = pri ? (pri.c ?? pri.h) : "";
+    const resto = [pri && pri.c !== undefined ? pri.r : "", ...demas.map(x => x.h)].filter(Boolean).join(" · ");
     return `<div class="tramo">${bar(c.min, c.aprob, c.pendiente, p.c[n])}
-      <div class="lab"><b>${CICLO[n]}</b><span class="mono">${c.aprob}/${c.min}</span></div><div class="st">${partes.join(" · ")}</div></div>`;
+      <div class="lab"><b>${CICLO[n]}</b>${cab ? `<span class="cab st">· ${cab}</span>` : ""}<span class="mono">${c.aprob}/${c.min}</span></div>
+      <div class="st st-pc">${partes.map(x => x.h).join(" · ")}</div>${resto ? `<div class="st st-cel">${resto}</div>` : ""}</div>`;
   }).join("");
   const OP = !DEMO && D.info.otro_plan;
   const mods = OP ? ns.map(detalleCiclo).join("") : Object.entries(D.modulos).map(([k,m]) => {
