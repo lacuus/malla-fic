@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Cx89Fog1pjLGeJr6g1OdznJu7hUelYZ0lDcQzQ2X7X0=' 'sha256-eQvWI+GbPlq/SArACWjVDwmp96ZZnB19edXBIrq+tPw=' 'sha256-r2QSiUCazsllF8aq8yem63GI3U5RpRtHDb3m2IjUOao=' 'sha256-eARHsgGFOSDslRYDFPIsc5yZaVwbod4PX/ejuA6jY6E=' 'sha256-7e2F9lcdUdsOIl+kp2J20pzVf4sz2T9Qx7e0SBzcyvU=' 'sha256-nlR8RjcfTdYWQC8hfW7fyNVLwMJsr0t0Q6RBpwhbJ8U=' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js https://gc.zgo.at/count.v5.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lacus.goatcounter.com; connect-src https://lacus.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Malla FIC: avance en Comunicación, Archivología y Bibliotecología (UdelaR)</title>
 <meta name="description" content="Subí tu escolaridad de Bedelías en PDF y mirá cuántos créditos te faltan por ciclo y módulo, qué materias podés cursar y qué necesitás para recibirte.">
@@ -919,7 +920,7 @@ const ORIENT_PERFIL = {AUDIOVISUAL:"AV", EDUCATIVA:"CEC", PERIODISMO:"PER", ORGA
 const HEADER_TOKENS = new Set(["Cant.","Aprobación","Unidad Curricular","Unidad","Curricular","Créd.","Actividad","sin","Reproba","Reproba-","validez","-ciones","ciones","Fecha","Concepto","Fecha Concepto"]);
 
 function normNombre(s){
-  s = String(s||"").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  s = String(s||"").slice(0, 300).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   s = s.replace(/\([^)]*\b(INV|EXT|PPP|ECOM|UAE|CR)\b[^)]*\)/g," ").replace(/\b(PPP|\d+ CR)\b/g," ");
   // Agregados de Bedelía: «PERIODISMO I (EQUIVALENTE A SEM. TALLER …)», «ASUNTOS PÚBLICOS 9CR. C.GRAD. P.I. 2022».
   s = s.replace(/\(\s*EQUIVALENTE[^)]*\)?/g, " ");
@@ -948,7 +949,7 @@ const titulo = s => String(s||"").toLowerCase().replace(/(^|[\s(\/-])([a-záéí
   .replace(/\b(Ii|Iii|Iv)\b/g, w=>w.toUpperCase()).replace(/\b(Ia|Tic|Ppp|Inv|Ext|Efi|Uae|Ecom|Cr|Rrhh)\b/g, w=>w.toUpperCase());
 const nombreElectiva = u => u.electiva.nombre === u.electiva.nombre.toUpperCase() ? titulo(u.electiva.nombre) : u.electiva.nombre;
 const electivaDe = (nombre, lista) => { const e = buscarNombre(nombre, lista); return e ? {nombre: e.nombre, servicio: e.servicio} : null; };
-const fechaOk = s => (s && !s.startsWith("*")) ? s : null;
+const fechaOk = s => /^\d{2}\/\d{2}\/\d{4}$/.test((s || "").trim()) ? s.trim() : null;   // solo fechas: en esa columna un PDF armado podía traer cualquier texto
 function areaAMod(area){
   const a = normNombre(area);
   for (const [k,v] of AREA_A_MOD) if (a.startsWith(k)) return v;
@@ -972,7 +973,7 @@ function carreraDe(txt){
 }
 const esSeccion = txt => /^[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ .,\-\/()]+$/.test(String(txt).trim());
 function agrupar(items, tol=3.5){
-  const xs = items.filter(i => i.str && i.str.trim()).map(i => ({...i, str: i.str.normalize("NFC")})).sort((a,b) => a.top - b.top || a.x - b.x);
+  const xs = items.filter(i => i.str && i.str.trim()).map(i => ({...i, str: i.str.normalize("NFC").slice(0, 300)})).sort((a,b) => a.top - b.top || a.x - b.x);
   const out = []; let cur = [], top0 = null;
   for (const it of xs){
     if (top0 === null || it.top - top0 > tol){ if (cur.length) out.push(cur.sort((a,b)=>a.x-b.x)); cur = [it]; top0 = it.top; }
@@ -1311,7 +1312,7 @@ function analizar(esc, plan, oriElegida){
   let ori = null;
   for (const k in ORIENT_PERFIL) if (info.perfil && info.perfil.toUpperCase().includes(k)) ori = ORIENT_PERFIL[k];
   const oriDetectada = ori;
-  if (oriElegida && plan.orientaciones[oriElegida]) ori = oriElegida;
+  if (oriElegida && Object.hasOwn(plan.orientaciones, oriElegida)) ori = oriElegida;
   const oriCambiada = !!(ori && ori !== oriDetectada);
 
   for (const u of ucs){
@@ -1658,7 +1659,9 @@ const SITIO_PUBLICO = location.hostname === "lacuus.github.io";
 if (SITIO_PUBLICO){
   window.goatcounter = {path: location.pathname};
   const gc = document.createElement("script");
-  gc.async = true; gc.src = "https://gc.zgo.at/count.js";
+  // Versión fija con su huella (SRI), como recomienda GoatCounter, en vez de «count.js», que puede cambiar.
+  gc.async = true; gc.src = "https://gc.zgo.at/count.v5.js";
+  gc.integrity = "sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"; gc.crossOrigin = "anonymous";
   gc.setAttribute("data-goatcounter", "https://lacus.goatcounter.com/count");
   document.head.appendChild(gc);
 }
@@ -1666,6 +1669,8 @@ if (SITIO_PUBLICO){
 function contar(nombre, titulo){
   try { if (SITIO_PUBLICO && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: nombre, title: titulo || nombre, event: true}); } catch(e){}
 }
+/** Enlaces que vienen de las planillas o del calendario: solo http(s), y escapados para el atributo. */
+const urlSegura = u => /^https?:\/\//i.test(String(u || "").trim()) ? esc(String(u).trim()) : "#";
 const linkBedelia = texto => `<a href="${BEDELIA}" target="_blank" rel="noopener">${texto}<span class="vh"> (se abre en otra pestaña)</span></a>`;
 const EST = {
   aprobada:["✓ Aprobada","p-done"], pendiente_examen:["Examen pendiente","p-warn"], reprobada:["A recursar","p-bad"],
@@ -1683,10 +1688,13 @@ const cicloAbierto = {};
 const PREVIA_TXT = {aprobada:"aprobada", cursada:"con el curso aprobado"};
 
 let ESC = null, D = null, DEMO = true;
-let plan = new Set(store.get("plan", []));
-let planE = new Set(store.get("planElectivas", []));   // electivas de otras facultades que sumaste a tu plan
+// Listas y objetos guardados: si no tienen la forma esperada se ignoran (antes la página no arrancaba).
+const guardadoLista = k => { const v = store.get(k, []); return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; };
+const guardadoObj = k => { const v = store.get(k, {}), r = {}; if (v && typeof v === "object" && !Array.isArray(v)) for (const c of Object.keys(v)) if (c !== "__proto__" && typeof v[c] === "string") r[c] = v[c]; return r; };
+let plan = new Set(guardadoLista("plan"));
+let planE = new Set(guardadoLista("planElectivas"));   // electivas de otras facultades que sumaste a tu plan
 const angosta = (() => { try { return matchMedia("(max-width: 640px)").matches; } catch(e){ return false; } })();
-const F = Object.assign({vista: angosta ? "lista" : "malla", mostrar:"todo", txt:""}, store.get("filtros", {}));
+const F = Object.assign({vista: angosta ? "lista" : "malla", mostrar:"todo", txt:""}, guardadoObj("filtros"));
 let planAbierto = false;
 
 /** Se puede planear lo disponible y, además, lo bloqueado cuando cada previa que falta está en el plan o tiene el examen pendiente. */
@@ -1715,14 +1723,14 @@ function sumarPlan(){
   return {n, cr, c, m};
 }
 // ---------- Plan por semestre ----------
-let planSem = store.get("planSem", {});   // materia o electiva → "AAAA-S" (solo las que movió la persona)
+let planSem = guardadoObj("planSem");   // materia o electiva → "AAAA-S" (solo las que movió la persona)
 /** Próximo semestre a planear: de agosto a febrero, el 1.º del año que viene (o de este); de marzo a julio, el 2.º. */
 const sem0 = () => { const h = hoyCal(), y = h.getFullYear(), mo = h.getMonth() + 1; return mo >= 8 ? {y: y + 1, s: 1} : mo >= 3 ? {y, s: 2} : {y, s: 1}; };
 const SEMS = 6;
 const semYS = i => { const t = sem0().s - 1 + i; return {y: sem0().y + Math.floor(t / 2), s: t % 2 + 1}; };
 const semClave = i => { const x = semYS(i); return x.y + "-" + x.s; };
 const semNombre = i => { const x = semYS(i); return `${x.s === 1 ? "1.er" : "2.º"} semestre ${x.y}`; };
-const semIdx = k => { const [y, s2] = String(k).split("-").map(Number); return Math.min(SEMS - 1, Math.max(0, (y - sem0().y) * 2 + (s2 - sem0().s))); };
+const semIdx = k => { if (!/^\d{4}-[12]$/.test(k)) return 0; const [y, s2] = String(k).split("-").map(Number); return Math.min(SEMS - 1, Math.max(0, (y - sem0().y) * 2 + (s2 - sem0().s))); };
 /** En qué semestre del año se dicta (1 o 2), si se sabe: las obligatorias siguen la malla (impar → 1.º, par → 2.º) salvo que la observación diga otra cosa. */
 function dictaEn(m){
   const n = m.nota || "";
@@ -1779,7 +1787,7 @@ function renderPlanSem(foco){
   const opts = i => Array.from({length: SEMS}, (_, j) => `<option value="${semClave(j)}"${j === i ? " selected" : ""}>${semNombre(j)}</option>`).join("");
   cuerpo.innerHTML = grupos.map(i => { const fs = filas.filter(f => f.i === i), cr = fs.reduce((a, f) => a + f.cr, 0);
     return `<section class="ps-sem"><h4>${semNombre(i)}</h4><p class="ps-tot">${fs.length} materia${fs.length > 1 ? "s" : ""} y ${cr} créditos${cr > 45 ? `. <span class="need">Es mucho para un semestre</span>` : ""}.</p>
-      <ul>${fs.map(f => `<li><div class="ps-fila"><span class="ps-nom">${esc(f.nombre)}<span class="ps-dato">${f.tipo}, ${crTxt(f.cr)}${f.mod ? ", suma a " + esc(f.mod) : ""}.</span></span>
+      <ul>${fs.map(f => `<li><div class="ps-fila"><span class="ps-nom">${esc(f.nombre)}<span class="ps-dato">${esc(f.tipo)}, ${crTxt(f.cr)}${f.mod ? ", suma a " + esc(f.mod) : ""}.</span></span>
         <label class="ps-sel"><span class="vh">Semestre de ${esc(f.nombre)}</span><select data-ps="${esc(f.id)}">${opts(f.i)}</select></label></div>
         ${f.avisos.map(a => `<p class="ps-aviso">${a}</p>`).join("")}</li>`).join("")}</ul></section>`; }).join("");
   if (foco){ const el = cuerpo.querySelector(`select[data-ps="${CSS.escape(foco)}"]`); if (el) el.focus(); }
@@ -2005,9 +2013,9 @@ function abrirUC(i){
       <div><dt>Créditos</dt><dd class="mono">${u.cr}</dd></div>
       <div><dt>Cuenta en</dt><dd>${esc([dondeCuenta(u), u.grupo && titulo(u.grupo), u.area && titulo(u.area)].filter(Boolean).join(", "))}</dd></div>
     </dl>
-    <p>${u.electiva ? `Es un curso de otro servicio de la Universidad (${esc(u.electiva.servicio)}) que está en la ${lista ? `<a href="${esc(lista)}" target="_blank" rel="noopener">lista de electivas de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>` : "lista de electivas de la FIC"}.`
+    <p>${u.electiva ? `Es un curso de otro servicio de la Universidad (${esc(u.electiva.servicio)}) que está en la ${lista ? `<a href="${urlSegura(lista)}" target="_blank" rel="noopener">lista de electivas de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>` : "lista de electivas de la FIC"}.`
       : "No la encontré en la malla ni en la lista de electivas de este año."} Suma los créditos que figuran en tu escolaridad, en ${esc(dondeCuenta(u))}.</p>
-    <h4>En tu escolaridad</h4><ul><li>${esc(u.nombre)}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? ", el " + u.fecha_final : u.fecha_curso ? ", curso del " + u.fecha_curso : ""}</li></ul>`;
+    <h4>En tu escolaridad</h4><ul><li>${esc(u.nombre)}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? ", el " + esc(u.fecha_final) : u.fecha_curso ? ", curso del " + esc(u.fecha_curso) : ""}</li></ul>`;
   $("#detX").onclick = () => $("#det").close();
   if (!$("#det").open) $("#det").showModal();
   $("#detBody").scrollTop = 0;
@@ -2049,7 +2057,7 @@ function renderSummaryCarrera(){
 }
 function renderNextCarrera(items){
   const C = D.carrera;
-  const linkElectivas = `<a href="${esc(C.electivas_url)}" target="_blank" rel="noopener">Lista de electivas<span class="vh"> (se abre en otra pestaña)</span></a>`;
+  const linkElectivas = `<a href="${urlSegura(C.electivas_url)}" target="_blank" rel="noopener">Lista de electivas<span class="vh"> (se abre en otra pestaña)</span></a>`;
   for (const s of C.secciones){
     const gs = s.grupos.filter(g => g.min > g.aprob);
     if (!s.falta && !gs.length) continue;
@@ -2096,7 +2104,7 @@ function abrirCarrera(m, ucs, lbl, cls){
     ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
     ${m.nota && !m.alterna_con ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
     <h4>Previas</h4><p>La página de la FIC no publica las previas de esta carrera.</p>
-    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? " el " + u.fecha_final : u.fecha_curso ? ", curso del " + u.fecha_curso : ""}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}`;
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? " el " + esc(u.fecha_final) : u.fecha_curso ? ", curso del " + esc(u.fecha_curso) : ""}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}`;
   $("#detX").onclick = () => $("#det").close();
   if (!$("#det").open) $("#det").showModal();
   $("#detBody").scrollTop = 0;
@@ -2110,7 +2118,7 @@ function renderNext(){
   if (pend.length) items.push({k:"todo", t:`Rendir ${pend.length === 1 ? "el examen pendiente" : `${pend.length} exámenes pendientes`}`,
     s:`${pend.reduce((s,u)=>s+u.cr,0)} créditos sin volver a cursar`,
     b:`<ul>${pend.map(u => { const viejo = emision && u.fecha_curso && (emision - parseFecha(u.fecha_curso)) / 864e5 > 540;
-      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${crTxt(u.cr)} en ${esc(dondeCuenta(u))}, curso del ${u.fecha_curso}</span></li>`; }).join("")}</ul>${proximoExamen()}`});
+      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${crTxt(u.cr)} en ${esc(dondeCuenta(u))}, curso del ${esc(u.fecha_curso)}</span></li>`; }).join("")}</ul>${proximoExamen()}`});
   const rep = D.ucs.filter(u => u.estado === "reprobada");
   const oblig = rep.filter(u => { const m = D.malla.find(x => x.cod === u.cod); return m && m.tipo === "oblig"; });
   if (oblig.length) items.push({k:"bad", t: D.info.formato === "finales" ? "Obligatorias sin aprobar" : "Recursar obligatorias", s: oblig.map(nombreUC).join(", "),
@@ -2183,7 +2191,7 @@ function cuandoTxt(e){
 }
 function renderFechas(){
   const ev = proximasFechas().slice(0, 4), el = $("#fechas"), hoy = hoyCal(), pE = sumarPlan();
-  $("#fechasSub").innerHTML = CALENDARIO ? `Según el calendario académico ${CALENDARIO.anio} de la FIC. <a href="${CALENDARIO.url}" target="_blank" rel="noopener">Ver el calendario completo<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
+  $("#fechasSub").innerHTML = CALENDARIO ? `Según el calendario académico ${esc(CALENDARIO.anio)} de la FIC. <a href="${urlSegura(CALENDARIO.url)}" target="_blank" rel="noopener">Ver el calendario completo<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
   $("#fCal").hidden = true;
   if (!ev.length){
     el.innerHTML = `<li><span class="vacio">Todavía no tengo cargado el calendario ${CALENDARIO ? CALENDARIO.anio + 1 : ""}. Mirá las fechas en ${linkBedelia("el sitio de Bedelía")}.</span></li>`;
@@ -2230,8 +2238,8 @@ function renderMallaRef(OP){
   if (CA){
     const C = D.carrera;
     nota.hidden = false; $("#mallaCuerpo").hidden = false;
-    nota.innerHTML = `<p>En verde, lo que ya aprobaste. Las optativas cambian año a año: abajo de todo están las que se ofrecen ahora. Las electivas se hacen en otras facultades: <a href="${esc(C.electivas_url)}" target="_blank" rel="noopener">mirá la lista de electivas<span class="vh"> (se abre en otra pestaña)</span></a>.</p>
-      <p>Datos de la <a href="${esc(C.url)}" target="_blank" rel="noopener">malla curricular de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>${C.actualizada ? `, actualizada el ${esc(C.actualizada)}` : ""}.</p>`;
+    nota.innerHTML = `<p>En verde, lo que ya aprobaste. Las optativas cambian año a año: abajo de todo están las que se ofrecen ahora. Las electivas se hacen en otras facultades: <a href="${urlSegura(C.electivas_url)}" target="_blank" rel="noopener">mirá la lista de electivas<span class="vh"> (se abre en otra pestaña)</span></a>.</p>
+      <p>Datos de la <a href="${urlSegura(C.url)}" target="_blank" rel="noopener">malla curricular de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>${C.actualizada ? `, actualizada el ${esc(C.actualizada)}` : ""}.</p>`;
     return;
   }
   nota.hidden = !OP; $("#mallaCuerpo").hidden = OP && !mallaRefAbierta;
@@ -2384,7 +2392,7 @@ function renderEsc(){
     if (u.ciclo !== ciclo){ ciclo = u.ciclo; html += `<tr class="grp"><td colspan="4">${esc(titulo(String(ciclo).replace(/^\d - /,"")))}</td></tr>`; }
     const [l,c] = est[u.estado];
     html += `<tr><td>${esc(nombreUC(u))}<div class="m">${[u.grupo, u.area].filter(Boolean).map(x => esc(titulo(x))).join(", ") || "&nbsp;"}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}${u.cod || D.info.otro_plan ? "" : ", fuera de la malla actual"}</div></td>
-      <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${u.fecha_final || u.fecha_curso || "–"}</td></tr>`;
+      <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${esc(u.fecha_final || u.fecha_curso || "–")}</td></tr>`;
   }
   $("#tEsc").innerHTML = html + "</tbody>";
   if (!DEMO && D.info.otro_plan) $("#escBox").open = true;
@@ -2477,7 +2485,7 @@ const liElectiva = (e, apr, suma, boton) => {
   const cup = e.cupos ? (/^\d+$/.test(String(e.cupos)) ? `con ${e.cupos} cupos` : `cupos: ${String(e.cupos).toLowerCase()}`) : "";
   const prev = e.previos && !/^(no|no son necesarios?)\.?$/i.test(e.previos.trim()) ? e.previos.trim().replace(/\.?$/, ".") : "";
   const dato = esc([nombreServicio(e.servicio), acr, cup].filter(Boolean).join(", ") + ".") + (prev ? " Previas: " + esc(prev) : "");
-  const prog = e.programa ? ` <a href="${esc(e.programa)}" target="_blank" rel="noopener">Ver el programa<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
+  const prog = e.programa ? ` <a href="${urlSegura(e.programa)}" target="_blank" rel="noopener">Ver el programa<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
   const en = !apr && planE.has(idElec(e)) && e.mod && elecPlaneable();
   const tag = apr ? `<span class="pill p-ok">✓ Aprobada</span>` : en ? `<span class="pill p-plan">★ En tu plan</span>`
     : suma.length ? `<span class="pill p-suma">Te suma a ${esc(suma.join(" y "))}</span>` : "";
@@ -2516,7 +2524,7 @@ function renderElectivas(){
     + (corta ? `<button type="button" class="item mas" id="eMas">Ver las ${lista.length} electivas</button>` : "");
   const url = CARR() ? D.carrera.electivas_url : PLAN.electivas_url;
   $("#elecNota").innerHTML = `Te inscribís por el SGAE en el período de inscripción a cursos. Muchas tienen cupo y se sortean, y la lista cambia cada año: antes de anotarte, confirmá en
-    ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">la planilla oficial<span class="vh"> (se abre en otra pestaña)</span></a>` : "la planilla oficial"}.
+    ${url ? `<a href="${urlSegura(url)}" target="_blank" rel="noopener">la planilla oficial<span class="vh"> (se abre en otra pestaña)</span></a>` : "la planilla oficial"}.
     ${OP ? "Los módulos son los del plan 2019. " : ""}<a href="${ASA_URL}" target="_blank" rel="noopener">Cómo inscribirte (ASA)<span class="vh"> (se abre en otra pestaña)</span></a>`;
 }
 // Para lectores de pantalla: cuántas quedan después de filtrar o buscar.
@@ -2638,7 +2646,7 @@ function abrir(cod, volverA){
     ${m.sugerida && !R ? `<p><span class="pill p-acc">Sugerida para tu orientación</span></p>` : ""}
     ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
     ${m.nota ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
-    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? " el " + u.fecha_final : u.fecha_curso ? ", curso del " + u.fecha_curso : ""}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? " el " + esc(u.fecha_final) : u.fecha_curso ? ", curso del " + esc(u.fecha_curso) : ""}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
     <div class="cta">${plannable(m) ? `<button type="button" class="btn ${plan.has(m.cod) ? "" : "primary"}" id="detPlan">${plan.has(m.cod) ? "Quitar de mi plan" : "Agregar a mi plan"}</button>` : ""}</div>`;
   $("#detX").onclick = () => $("#det").close();
   if (volverA){ const v = document.createElement("button"); v.type = "button"; v.className = "linkish back"; v.textContent = "‹ Volver a " + volverA;
@@ -2671,8 +2679,14 @@ $("#fTxt").value = F.txt;
 $("#fTxt").addEventListener("input", e => { F.txt = e.target.value; store.set("filtros", F); renderMalla(); });
 
 // ---------- Lectura del PDF ----------
+/** Huellas (SRI) de las librerías externas: si el archivo del CDN cambia, el navegador no lo ejecuta. Sacadas de la API de cdnjs. */
+const SRI = {
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js": "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js": "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==",
+  "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js": "sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA=="
+};
 function cargarScript(src){
-  return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => mal(new Error("No se pudo cargar " + src)); document.head.appendChild(s); });
+  return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = src; if (SRI[src]){ s.integrity = SRI[src]; s.crossOrigin = "anonymous"; } s.onload = ok; s.onerror = () => mal(new Error("No se pudo cargar " + src)); document.head.appendChild(s); });
 }
 let pdfjsListo = null;
 function pdfjs(){
@@ -2688,35 +2702,36 @@ function pdfjs(){
 async function leerPDF(file){
   const msg = $("#msg"); msg.className = "msg"; msg.textContent = "Leyendo tu escolaridad…"; $("#loader").hidden = false;
   try {
+    if (file.size > 15 * 1024 * 1024) throw new Error("archivo demasiado grande");   // una escolaridad pesa menos de 1 MB
     const lib = await pdfjs();
-    const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+    const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false}).promise;
     const pages = [];
-    for (let i = 1; i <= doc.numPages; i++){
+    for (let i = 1; i <= Math.min(doc.numPages, 40); i++){
       const pg = await doc.getPage(i), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent();
       const k = 595.28 / vp.width;   // las columnas se ubican en puntos de una hoja A4
       pages.push({items: tc.items.filter(it => it.str).map(it => ({str: it.str, x: it.transform[4] * k, top: (vp.height - it.transform[5]) * k})), ancho: Math.round(vp.width)});
     }
-    const esc = parseEscolaridad(pages);
+    const escolaridad = parseEscolaridad(pages);
     let generado = "";
     try { const md = await doc.getMetadata(); generado = [md.info && md.info.Producer, md.info && md.info.Creator].filter(Boolean).join(" / ").slice(0, 80); } catch(e){}
-    esc.info.origen = origenPDF(generado);
-    ULTIMO_PDF = {pareceEscolaridad: !!(esc.info.carrera || esc.diag.ciclos || esc.diag.lineasMinimos), formato: esc.info.formato, origen: esc.info.origen, lector: esc.diag.lector, validacion: esc.diag.validacion, tildes: esc.diag.tildes || null};
-    if (!esc.ucs.length || !esc.resumen.length){
-      const dg = esc.diag || {};
-      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, ancho ${pages[0] ? pages[0].ancho : "?"}, textos ${pages.reduce((s,p)=>s+p.items.length,0)}, inicio ${dg.inicio || "no"}, intentos ${dg.intentos || "-"}, tildes ${dg.tildes || "bien"}, ciclos ${dg.ciclos}, encabezados ${dg.encabezados}, líneas mínimos ${dg.lineasMinimos}, materias ${esc.ucs.length}, filas de resumen ${esc.resumen.length}, formato ${esc.info.formato}, carrera ${esc.info.carrera || "?"}, generado por ${generado || "?"}, origen ${esc.info.origen})`;
+    escolaridad.info.origen = origenPDF(generado);
+    ULTIMO_PDF = {pareceEscolaridad: !!(escolaridad.info.carrera || escolaridad.diag.ciclos || escolaridad.diag.lineasMinimos), formato: escolaridad.info.formato, origen: escolaridad.info.origen, lector: escolaridad.diag.lector, validacion: escolaridad.diag.validacion, tildes: escolaridad.diag.tildes || null};
+    if (!escolaridad.ucs.length || !escolaridad.resumen.length){
+      const dg = escolaridad.diag || {};
+      ULTIMO_ERROR = `no encontró materias (páginas ${doc.numPages}, ancho ${pages[0] ? pages[0].ancho : "?"}, textos ${pages.reduce((s,p)=>s+p.items.length,0)}, inicio ${dg.inicio || "no"}, intentos ${dg.intentos || "-"}, tildes ${dg.tildes || "bien"}, ciclos ${dg.ciclos}, encabezados ${dg.encabezados}, líneas mínimos ${dg.lineasMinimos}, materias ${escolaridad.ucs.length}, filas de resumen ${escolaridad.resumen.length}, formato ${escolaridad.info.formato}, carrera ${escolaridad.info.carrera || "?"}, generado por ${generado || "?"}, origen ${escolaridad.info.origen})`;
       throw new Error("formato");
     }
     ULTIMO_ERROR = null;
     plan = new Set(); store.set("plan", []); planE = new Set(); store.del("planElectivas"); planSem = {}; store.del("planSem"); store.del("orientacion");
     msg.textContent = "";
-    cargar(esc, false);
+    cargar(escolaridad, false);
     $("#anuncio").textContent = `Escolaridad cargada: ${D.ucs.length} materias, ${D.total.aprob} de ${D.total.min} créditos.`;
-    contar("pdf-cargado-" + (esc.info.formato || "desconocido"), "PDF cargado (" + (esc.info.formato || "?") + ")");
-    if (esc.info.origen !== "original") contar(`pdf-origen-${esc.info.origen}`, "PDF cargado: " + esc.info.origen);
+    contar("pdf-cargado-" + (escolaridad.info.formato || "desconocido"), "PDF cargado (" + (escolaridad.info.formato || "?") + ")");
+    if (escolaridad.info.origen !== "original") contar(`pdf-origen-${escolaridad.info.origen}`, "PDF cargado: " + escolaridad.info.origen);
     if (D.carrera) contar("pdf-carrera-" + D.info.carrera_id, "PDF de " + D.info.carrera_nombre);
     else if (D.info.otro_plan) contar("pdf-otro-plan-" + D.info.plan, "PDF de otro plan (" + D.info.plan + ")");
-    if (esc.diag.lector === "contenido") contar("pdf-lector-contenido", "Se usó el lector por contenido");
-    if (esc.diag.validacion && esc.diag.validacion !== "ok") contar("pdf-lectura-dudosa", "La lectura no cuadró con el resumen de avance");
+    if (escolaridad.diag.lector === "contenido") contar("pdf-lector-contenido", "Se usó el lector por contenido");
+    if (escolaridad.diag.validacion && escolaridad.diag.validacion !== "ok") contar("pdf-lectura-dudosa", "La lectura no cuadró con el resumen de avance");
     window.scrollTo({top:0, behavior:"smooth"});
   } catch(e){
     if (e.message !== "formato") ULTIMO_ERROR = "no pudo leer el PDF: " + String(e && e.message || e).slice(0, 160);
@@ -2835,7 +2850,7 @@ async function bajarArchivo(nombre, data, tipo, que){
 // ---------- Fechas al calendario (.ics) ----------
 /** Un evento de día entero por período (o por renglón del detalle), con un aviso a las 9 del día anterior. */
 function armarIcs(){
-  const hoy = hoyCal(), ics = s => String(s).replace(/\\/g, "\\\\").replace(/[;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const hoy = hoyCal(), ics = s => String(s).replace(/\\/g, "\\\\").replace(/[;,]/g, m => "\\" + m).replace(/\r?\n|\r/g, "\\n");
   const d8 = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const sig = s => { const d = fISO(s); d.setDate(d.getDate() + 1); return d; };
   const sello = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
@@ -2902,17 +2917,36 @@ function armarResumen(){
   const PS = R || CA ? [] : planPorSemestre();
   if (PS.length){ h += `<h2>Plan por semestre</h2>`;
     for (const i of [...new Set(PS.map(f => f.i))]){ const fs = PS.filter(f => f.i === i);
-      h += `<h3>${semNombre(i)}: ${fs.reduce((a, f) => a + f.cr, 0)} créditos</h3><ul>${fs.map(f => `<li>${esc(f.nombre)}, ${f.tipo.toLowerCase()}, ${crTxt(f.cr)}${f.mod ? `, suma a ${esc(f.mod)}` : ""}.${f.avisos.length ? ` <i>${f.avisos.join(" ")}</i>` : ""}</li>`).join("")}</ul>`; } }
+      h += `<h3>${semNombre(i)}: ${fs.reduce((a, f) => a + f.cr, 0)} créditos</h3><ul>${fs.map(f => `<li>${esc(f.nombre)}, ${esc(f.tipo.toLowerCase())}, ${crTxt(f.cr)}${f.mod ? `, suma a ${esc(f.mod)}` : ""}.${f.avisos.length ? ` <i>${f.avisos.join(" ")}</i>` : ""}</li>`).join("")}</ul>`; } }
   h += `<p class="r-pie">Sale de la escolaridad de Bedelías y de la malla de la FIC. Si algo no coincide, vale lo que diga Bedelía.</p>`;
   $("#impresion").innerHTML = h;
 }
 window.addEventListener("beforeprint", () => { if (D) armarResumen(); });
 $("#btnResumen").onclick = () => { armarResumen(); contar("resumen", "Imprimió el resumen"); window.print(); };
 
+/** Lo guardado en el navegador puede venir de una versión vieja o estar alterado: se rearma campo por campo,
+    con el tipo que corresponde, y lo que no se conoce se descarta. */
+function sanearGuardada(e){
+  const obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {}, arr = a => Array.isArray(a) ? a.slice(0, 500) : [];
+  const num = v => Number.isFinite(v) ? v : 0, numN = v => Number.isFinite(v) ? v : null;
+  const txt = v => typeof v === "string" ? v.slice(0, 300) : null, fecha = v => fechaOk(typeof v === "string" ? v : "");
+  if (!Array.isArray(obj(e).ucs) || !e.ucs.length || !Array.isArray(e.resumen)) return null;
+  const I = obj(e.info), P = obj(I.promedios), G = obj(e.diag), info = {promedios: {}}, diag = {};
+  for (const k of ["formato","carrera","ingreso","carrera_id","plan","perfil","emision","origen"]) info[k] = txt(I[k]);
+  info.emision = fecha(I.emision);
+  for (const k of ["aprobaciones","ponderado","general"]) info.promedios[k] = numN(P[k]);
+  for (const k of Object.keys(G).slice(0, 30)) if (k !== "__proto__") diag[k] = Number.isFinite(G[k]) || typeof G[k] === "boolean" ? G[k] : txt(G[k]);
+  return {info, diag,
+    ucs: arr(e.ucs).filter(u => u && typeof u.nombre === "string").map(u => ({nombre: txt(u.nombre), cr: num(u.cr), ciclo: txt(u.ciclo), grupo: txt(u.grupo), area: txt(u.area),
+      actividades: arr(u.actividades).map(obj).map(a => ({tipo: txt(a.tipo), sin_validez: num(a.sin_validez), reprob: num(a.reprob), fecha: fecha(a.fecha), concepto: txt(a.concepto)})),
+      final: u.final && typeof u.final === "object" ? {fecha: fecha(u.final.fecha), concepto: txt(u.final.concepto), reprob: num(u.final.reprob)} : null})),
+    resumen: arr(e.resumen).map(obj).map(r => ({nivel: txt(r.nivel), ciclo: txt(r.ciclo), nombre: txt(r.nombre), min: num(r.min), aprob: num(r.aprob)}))};
+}
+
 // ---------- Inicio ----------
 $("#mallaFecha").textContent = PLAN.actualizada || "";
 (() => {
-  const guardada = store.get("escolaridad", null);
+  const guardada = sanearGuardada(store.get("escolaridad", null));
   if (guardada && guardada.ucs && guardada.ucs.length){ try { cargar(guardada, false); contar("vuelve-con-datos", "Volvió con su escolaridad guardada"); return; } catch(e){} }
   const h = (location.hash.match(/^#ejemplo-([a-z]+)$/) || [])[1];
   cargar(escolaridadEjemplo(PLAN, h ? h.toUpperCase() : "PER"), true);
