@@ -137,7 +137,10 @@ details.guia .nota-guia{margin:10px 0 0;font-size:13px;color:var(--muted);max-wi
 .oribar .row{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
 #planAviso.neutro{background:var(--surface);border-color:var(--line)}
 /* Aviso de «en prueba»: en su propio renglón y resaltado. */
-.oribar .note.nuevo{color:var(--ink);background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;padding:7px 10px;font-weight:500}
+/* Aviso de sección nueva: etiqueta como las del resto de la página (pastilla chica) y el texto al lado, sin recuadro. */
+.oribar .note.nuevo{display:flex;align-items:baseline;gap:10px;color:var(--ink);font-size:14px;line-height:1.45;padding-top:10px;border-top:1px solid var(--line)}
+.oribar .note.nuevo a{color:var(--accent);font-weight:600}
+.et-nuevo{flex:none;font-size:12px;font-weight:600;line-height:1;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:4px 9px;position:relative;top:-1px}
 .plan-tag{display:inline-block;vertical-align:middle;margin-left:8px;font:600 12px/1 var(--f-mono);padding:5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
 .mods.ciclos-det{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mod.ciclo-det{cursor:default}
@@ -380,6 +383,7 @@ dialog::backdrop{background:rgba(10,16,14,.45)}
 .planbar .it b{color:var(--ink)}
 .planbar .it b.bad{color:var(--ink)} .planbar .it b.ok{color:var(--ok)}
 .planbar .sp{flex:1}
+.planbar .pb-btns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 
 /* Escolaridad */
 details.esc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
@@ -545,11 +549,11 @@ body.loader-fuera #btnCargarPdf.al-bajar,body.loader-fuera #mbCargar.al-bajar{ma
 .menu-btn[aria-expanded="true"]{background:var(--accent-soft);color:var(--accent)}
 .actions .menu-btn{order:8}
 header.top .menu-nav{grid-column:1/-1}   /* la cabecera es una grilla de dos columnas */
-.menu-nav{display:grid;grid-template-rows:0fr;flex-basis:100%;min-width:0;transition:grid-template-rows .32s cubic-bezier(.22,1,.36,1)}
+/* La altura se anima en píxeles medidos (con JS): con la grilla 0fr→1fr la barra crecía más rápido que las opciones y quedaba un hueco. */
+.menu-nav{display:block;overflow:hidden;flex-basis:100%;min-width:0;transition:height .32s cubic-bezier(.22,1,.36,1)}
 .menu-nav[hidden]{display:none}
-.menu-nav.abierto{grid-template-rows:1fr}
-.menu-in{min-height:0;overflow:hidden;opacity:0;transition:opacity .2s ease}
-.menu-nav.abierto .menu-in{opacity:1}
+/* Sin fundido: las opciones se ven mientras la barra se abre o se cierra (antes quedaba un hueco vacío achicándose). */
+.menu-in{overflow:hidden}
 .menu-nav ul{list-style:none;margin:8px 0 0;padding:6px 0 0;border-top:1px solid var(--line)}
 .menu-nav a{display:block;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:500}
 .menu-nav a:hover{background:var(--sunk)}
@@ -679,6 +683,52 @@ main section.block,#summary{scroll-margin-top:108px}
 .btn:active{transform:scale(.97);transition-duration:.06s}
 @media (prefers-reduced-motion:reduce){.btn,.btn:active{transition:none;transform:none}}
 body.dragging .loader{border-color:var(--accent)}
+
+/* 14. Plan por semestre, fechas al calendario y resumen impreso */
+.planbar .pb-av{font-size:12px;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:1px 8px;margin-left:4px}
+dialog.plan-sem{width:min(640px, calc(100vw - 32px))}
+.plan-sem .det{max-height:min(82vh, 760px)}
+.plan-sem .ps-intro{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--muted);max-width:52ch}
+.ps-sem{margin-top:18px;padding-top:14px;border-top:2px solid var(--ink)}
+.plan-sem .ps-sem h4{margin:0;font-family:var(--f-titulo);font-size:19px;font-weight:600;text-transform:none;letter-spacing:-.005em;color:var(--ink)}
+.ps-tot{margin:2px 0 6px;font-size:13px;color:var(--muted)}
+.ps-sem ul{list-style:none;margin:0;padding:0}
+.plan-sem .ps-sem li{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+.ps-sem li:last-child{border-bottom:0}
+.ps-fila{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.ps-nom{flex:1;min-width:0;font-weight:600;font-size:15px}
+.ps-dato{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
+.ps-sel select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 28px 7px 10px;min-height:40px;max-width:46vw}
+.ps-aviso{margin:6px 0 0;font-size:13px;line-height:1.45;padding-left:20px;position:relative}
+.ps-aviso::before{content:"!";position:absolute;left:0;top:1px;width:14px;height:14px;border-radius:50%;background:var(--warn);color:var(--surface);font-size:10px;font-weight:700;line-height:14px;text-align:center}
+@media (max-width:520px){.ps-fila{flex-direction:column;align-items:stretch;gap:8px}.ps-sel select{width:100%;max-width:none}}
+.f-cal{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin:18px 0 0;font-size:13px;color:var(--muted)}
+.f-cal span{flex:1 1 260px;max-width:60ch}
+.f-cal .btn svg{width:16px;height:16px}
+.impresion{display:none}
+#btnResumen svg{display:none}
+@media (max-width:520px){#btnResumen svg{display:block}#btnResumen .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media print{
+  @page{margin:16mm 14mm}
+  body{background:#fff!important;color:#000!important}
+  body > *:not(.impresion){display:none!important}
+  .impresion{display:block!important;font:10.5pt/1.45 var(--f-body);color:#000}
+  .impresion header{border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+  .impresion .r-marca{margin:0;font-size:9pt;letter-spacing:.08em;text-transform:uppercase;color:#444}
+  .impresion h1{font-family:var(--f-titulo);font-size:20pt;margin:2px 0 4px}
+  .impresion header p{margin:0}
+  .impresion h2{font-family:var(--f-titulo);font-size:13pt;margin:14px 0 6px;break-after:avoid}
+  .impresion h3{font-size:10.5pt;margin:8px 0 2px;break-after:avoid}
+  .impresion table{width:100%;border-collapse:collapse;break-inside:avoid}
+  .impresion th,.impresion td{text-align:left;padding:3px 6px;border-bottom:1px solid #bbb;font-weight:400;color:#000}
+  .impresion thead th{font-weight:700;border-bottom:1.5px solid #000;font-size:9pt}
+  .impresion td{text-align:right;font-variant-numeric:tabular-nums}
+  .impresion thead th:not(:first-child){text-align:right}
+  .impresion ul{margin:0;padding-left:18px}
+  .impresion li{margin:2px 0;break-inside:avoid}
+  .impresion .r-total{font-size:12pt;margin:0 0 4px}
+  .impresion .r-pie{margin-top:16px;font-size:8.5pt;color:#444}
+}
 </style>
 
 <div class="wrap">
@@ -701,6 +751,10 @@ body.dragging .loader{border-color:var(--accent)}
       <button class="btn" id="btnXlsx" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg>
         Excel
+      </button>
+      <button class="btn" id="btnResumen" type="button" title="Imprimir o guardar en PDF un resumen de una hoja">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg>
+        <span class="lbl">Resumen</span>
       </button>
       <button class="btn ghost" id="btnBorrar" type="button" title="Borrar mis datos de este dispositivo" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>
@@ -767,6 +821,8 @@ body.dragging .loader{border-color:var(--accent)}
   <section class="block" id="bloqueFechas">
     <div class="block-head"><h2>Próximas fechas</h2><p id="fechasSub"></p></div>
     <ul class="fechas" id="fechas"></ul>
+    <p class="f-cal" id="fCal" hidden><button type="button" class="btn" id="btnIcs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg>Agregar a mi calendario</button>
+      <span>Baja un archivo con todas las fechas que quedan del año, para Google Calendar, el calendario del celular u Outlook. Trae un aviso el día anterior a cada una.</span></p>
   </section>
 
   <section class="block" id="bloqueMalla">
@@ -836,7 +892,13 @@ body.dragging .loader{border-color:var(--accent)}
   </footer>
 </div>
 
+<div id="impresion" class="impresion" aria-hidden="true"></div>
 <dialog id="det" aria-labelledby="detTitle"><div class="det" id="detBody"></div></dialog>
+<dialog id="planSem" class="plan-sem" aria-labelledby="planSemTit"><div class="det">
+  <div class="hd"><div><h3 id="planSemTit">Tu plan por semestre</h3><p class="ps-intro">Elegí cuándo pensás cursar cada materia. Te aviso si una queda antes que su previa o en un semestre en que no se dicta.</p></div>
+    <button type="button" class="x" id="planSemX" aria-label="Cerrar">×</button></div>
+  <div id="planSemBody"></div>
+</div></dialog>
 
 <script>
 const CALENDARIO = {"anio": 2027, "url": "https://fic.edu.uy/node/5954", "eventos": [{"titulo": "Inscripción a exámenes de febrero", "tipo": "inscripcion", "desde": "2027-01-25"}, {"titulo": "Exámenes de febrero", "tipo": "examenes", "desde": "2027-02-01", "hasta": "2027-03-06", "inscripciones_desde": "2027-01-25", "tramos": [["2027-02-01", "2027-02-20"], ["2027-03-01", "2027-03-06"]]}, {"titulo": "Inscripción a cursos del 1.er semestre", "tipo": "inscripcion", "desde": "2027-02-12", "hasta": "2027-03-05", "detalle": [["Obligatorias y opcionales", "2027-02-12", "2027-02-26"], ["Obligatorias del Ciclo Inicial", "2027-02-12", "2027-03-05"], ["Electivas (semana común)", "2027-02-12", "2027-02-24"], ["Sorteo de las que tienen cupo", "2027-03-02", "2027-03-04"]]}, {"titulo": "Inscripción a carreras (1.er período)", "tipo": "ingreso", "desde": "2027-02-03", "hasta": "2027-02-24"}, {"titulo": "Curso Introductorio (generación de ingreso)", "tipo": "ingreso", "desde": "2027-03-01", "hasta": "2027-03-05"}, {"titulo": "Cursos del 1.er semestre", "tipo": "cursos", "desde": "2027-03-08", "hasta": "2027-06-26"}, {"titulo": "Inscripción a exámenes de julio", "tipo": "inscripcion", "desde": "2027-06-21"}, {"titulo": "Exámenes de julio", "tipo": "examenes", "desde": "2027-06-28", "hasta": "2027-07-25", "inscripciones_desde": "2027-06-21"}, {"titulo": "Inscripción a carreras (2.º período)", "tipo": "ingreso", "desde": "2027-06-29", "hasta": "2027-07-19"}, {"titulo": "Inscripción a cursos del 2.º semestre", "tipo": "inscripcion", "desde": "2027-07-12", "hasta": "2027-07-30", "detalle": [["Obligatorias y opcionales", "2027-07-12", "2027-07-23"], ["Obligatorias del Ciclo Inicial", "2027-07-12", "2027-07-30"], ["Electivas (semana común)", "2027-07-14", "2027-07-23"], ["Sorteo de las que tienen cupo", "2027-07-27", "2027-07-29"]]}, {"titulo": "Curso Introductorio (generación de ingreso)", "tipo": "ingreso", "desde": "2027-07-26", "hasta": "2027-07-30"}, {"titulo": "Cursos del 2.º semestre", "tipo": "cursos", "desde": "2027-08-02", "hasta": "2027-11-20"}, {"titulo": "Inscripción a exámenes de diciembre", "tipo": "inscripcion", "desde": "2027-11-23"}, {"titulo": "Exámenes de diciembre", "tipo": "examenes", "desde": "2027-11-29", "hasta": "2027-12-23", "inscripciones_desde": "2027-11-23"}]};
@@ -1627,7 +1689,10 @@ const angosta = (() => { try { return matchMedia("(max-width: 640px)").matches; 
 const F = Object.assign({vista: angosta ? "lista" : "malla", mostrar:"todo", txt:""}, store.get("filtros", {}));
 let planAbierto = false;
 
-const plannable = m => !REF() && (m.estado === "disponible" || m.estado === "reprobada" || (m.estado === "tfg" && D.tfg.every(t => t.ok)));
+/** Se puede planear lo disponible y, además, lo bloqueado cuando cada previa que falta está en el plan o tiene el examen pendiente. */
+const plannable = (m, d = 0) => !REF() && (m.estado === "disponible" || m.estado === "reprobada" || (m.estado === "tfg" && D.tfg.every(t => t.ok))
+  || (m.estado === "bloqueada" && d < 6 && m.faltan.length > 0 && m.faltan.every(f => { const x = D.malla.find(y => y.cod === f.cod);
+    return x && (x.estado === "pendiente_examen" || (plan.has(x.cod) && plannable(x, d + 1))); })));
 const enPlan = m => plan.has(m.cod) && plannable(m);
 const nombreUC = u => u.nombre_malla || (u.electiva ? nombreElectiva(u) : titulo(u.nombre));
 
@@ -1649,6 +1714,81 @@ function sumarPlan(){
   for (const e of electivasEnPlan()){ n++; cr += e.cr||0; if (c[e.ciclo] != null) c[e.ciclo] += e.cr||0; if (m[e.mod] != null) m[e.mod] += e.cr||0; }
   return {n, cr, c, m};
 }
+// ---------- Plan por semestre ----------
+let planSem = store.get("planSem", {});   // materia o electiva → "AAAA-S" (solo las que movió la persona)
+/** Próximo semestre a planear: de agosto a febrero, el 1.º del año que viene (o de este); de marzo a julio, el 2.º. */
+const sem0 = () => { const h = hoyCal(), y = h.getFullYear(), mo = h.getMonth() + 1; return mo >= 8 ? {y: y + 1, s: 1} : mo >= 3 ? {y, s: 2} : {y, s: 1}; };
+const SEMS = 6;
+const semYS = i => { const t = sem0().s - 1 + i; return {y: sem0().y + Math.floor(t / 2), s: t % 2 + 1}; };
+const semClave = i => { const x = semYS(i); return x.y + "-" + x.s; };
+const semNombre = i => { const x = semYS(i); return `${x.s === 1 ? "1.er" : "2.º"} semestre ${x.y}`; };
+const semIdx = k => { const [y, s2] = String(k).split("-").map(Number); return Math.min(SEMS - 1, Math.max(0, (y - sem0().y) * 2 + (s2 - sem0().s))); };
+/** En qué semestre del año se dicta (1 o 2), si se sabe: las obligatorias siguen la malla (impar → 1.º, par → 2.º) salvo que la observación diga otra cosa. */
+function dictaEn(m){
+  const n = m.nota || "";
+  if (/se repite|cualquiera de los dos/i.test(n)) return null;
+  if (/se dicta en (el )?semestre par/i.test(n)) return 2;
+  if (/se dicta en (el )?semestre impar/i.test(n)) return 1;
+  return m.tipo === "oblig" && m.sem ? (m.sem % 2 ? 1 : 2) : null;
+}
+const idPlanE = e => "e:" + idElec(e);
+/** Semestre de cada cosa del plan: el elegido o, si no, el primero en que se dicta y que queda después de sus previas planeadas. */
+function semestresPlan(){
+  const r = {}, mats = D.malla.filter(enPlan), porCod = Object.fromEntries(mats.map(m => [m.cod, m]));
+  const de = (m, d = 0) => {
+    if (r[m.cod] != null) return r[m.cod];
+    if (planSem[m.cod]) return r[m.cod] = semIdx(planSem[m.cod]);
+    let i = 0;
+    for (const f of m.faltan) if (porCod[f.cod] && d < 6) i = Math.max(i, de(porCod[f.cod], d + 1) + 1);
+    const p = dictaEn(m);
+    while (p && semYS(i).s !== p && i < SEMS - 1) i++;
+    return r[m.cod] = Math.min(i, SEMS - 1);
+  };
+  mats.forEach(m => de(m));
+  electivasEnPlan().forEach(e => { r[idPlanE(e)] = planSem[idPlanE(e)] ? semIdx(planSem[idPlanE(e)]) : 0; });
+  return r;
+}
+/** Avisos de una materia del plan: previas en el mismo semestre o después, examen que falta, semestre en que no se dicta. */
+function avisosPlan(m, S){
+  const av = [];
+  for (const f of m.faltan){
+    const x = D.malla.find(y => y.cod === f.cod); if (!x) continue;
+    const nom = `<b>${esc(x.nombre)}</b>`;
+    if (x.estado === "pendiente_examen") av.push(`Antes tenés que salvar el examen de ${nom}, que es su previa.`);
+    else if (S[x.cod] != null && S[x.cod] >= S[m.cod]) av.push(`Su previa ${nom} está ${S[x.cod] === S[m.cod] ? "en el mismo semestre" : "en un semestre posterior"}: ${f.tipo === "cursada" ? "tenés que tener el curso aprobado" : "tenés que aprobarla"} antes.`);
+  }
+  const p = dictaEn(m);
+  if (p && semYS(S[m.cod]).s !== p) av.push(`Según la malla se dicta en el ${p === 1 ? "1.er" : "2.º"} semestre.`);
+  if (m.no_dicta && m.nota) av.push(esc(m.nota) + ".");
+  return av;
+}
+/** Todo el plan, ordenado por semestre, con texto listo para la página, el resumen y el Excel. */
+function planPorSemestre(){
+  const S = semestresPlan(), filas = [];
+  D.malla.filter(enPlan).forEach(m => filas.push({id: m.cod, i: S[m.cod], nombre: m.nombre, cod: m.cod, cr: m.cr || 0, mod: m.mod_destino || "",
+    tipo: m.tipo === "oblig" ? "Obligatoria" : "Opcional", avisos: avisosPlan(m, S)}));
+  electivasEnPlan().forEach(e => filas.push({id: idPlanE(e), i: S[idPlanE(e)], nombre: nomElectiva(e), cod: e.cod || "", cr: e.cr || 0, mod: e.mod || "",
+    tipo: "Electiva de " + nombreServicio(e.servicio), avisos: []}));
+  filas.sort((a, b) => a.i - b.i || a.nombre.localeCompare(b.nombre));
+  return filas;
+}
+function renderPlanSem(foco){
+  const filas = planPorSemestre(), cuerpo = $("#planSemBody");
+  if (!filas.length){ $("#planSem").close(); return; }
+  const grupos = [...new Set(filas.map(f => f.i))];
+  const opts = i => Array.from({length: SEMS}, (_, j) => `<option value="${semClave(j)}"${j === i ? " selected" : ""}>${semNombre(j)}</option>`).join("");
+  cuerpo.innerHTML = grupos.map(i => { const fs = filas.filter(f => f.i === i), cr = fs.reduce((a, f) => a + f.cr, 0);
+    return `<section class="ps-sem"><h4>${semNombre(i)}</h4><p class="ps-tot">${fs.length} materia${fs.length > 1 ? "s" : ""} y ${cr} créditos${cr > 45 ? `. <span class="need">Es mucho para un semestre</span>` : ""}.</p>
+      <ul>${fs.map(f => `<li><div class="ps-fila"><span class="ps-nom">${esc(f.nombre)}<span class="ps-dato">${f.tipo}, ${crTxt(f.cr)}${f.mod ? ", suma a " + esc(f.mod) : ""}.</span></span>
+        <label class="ps-sel"><span class="vh">Semestre de ${esc(f.nombre)}</span><select data-ps="${esc(f.id)}">${opts(f.i)}</select></label></div>
+        ${f.avisos.map(a => `<p class="ps-aviso">${a}</p>`).join("")}</li>`).join("")}</ul></section>`; }).join("");
+  if (foco){ const el = cuerpo.querySelector(`select[data-ps="${CSS.escape(foco)}"]`); if (el) el.focus(); }
+}
+function abrirPlanSem(){
+  renderPlanSem();
+  $("#planSem").showModal(); $("#planSemBody").scrollTop = 0;
+}
+
 const faltaCiclo = (n, p) => { const c = D.ciclos[n]; return c ? Math.max(0, c.falta - c.pendiente - (p ? p.c[n] : 0)) : 0; };
 const faltaMod = (k, p) => { const m = D.modulos[k]; return Math.max(0, m.min - m.aprob - m.pendiente - (p ? p.m[k] : 0)); };
 
@@ -1700,7 +1840,7 @@ function render(){
   $("#btnCargar").textContent = DEMO ? "Cargar mi escolaridad" : "Cargar otra";
   $("#btnBorrar").hidden = DEMO;
   // En el ejemplo, el botón de la barra de arriba aparece solo cuando el cuadro para cargar el PDF ya no se ve.
-  $("#btnCargarPdf").classList.toggle("al-bajar", DEMO); $("#btnXlsx").hidden = DEMO;
+  $("#btnCargarPdf").classList.toggle("al-bajar", DEMO); $("#btnXlsx").hidden = DEMO; $("#btnResumen").hidden = DEMO;
   $("#mbCargar").classList.toggle("al-bajar", DEMO); $("#mbCargarTxt").textContent = DEMO ? "Cargar PDF" : "Cargar otra";
   const em = parseFecha(I.emision), dias = em ? Math.floor((Date.now() - em) / 864e5) : 0;
   const vieja = !DEMO && dias > 30;
@@ -1734,7 +1874,7 @@ function renderPlanAviso(){
   if (CARR()){
     el.innerHTML = `<span class="lbl">Tu carrera</span><span class="val">${esc(D.info.carrera_nombre)}</span><span class="src">en prueba</span>
       <span class="note"><b>Te muestro tu avance según tu escolaridad</b> (créditos por módulo y requisitos para recibirte) y la malla de ${esc(D.info.carrera_nombre)}.</span>
-      <span class="note nuevo">Esta parte de la página es nueva: si algo no coincide con tu escolaridad, avisame.</span>
+      <span class="note nuevo"><span class="et-nuevo">Nuevo</span><span>Esta parte de la página es nueva. Si algo no coincide con tu escolaridad, ${linkReportePDF("avisame")}.</span></span>
       <span class="note">La página de la FIC no publica las previas de esta carrera, así que no te puedo decir qué materias podés cursar.</span>
       <span class="row"><a class="btn ghost" href="${FORM_PDF}" target="_blank" rel="noopener" data-reporte-pdf>Algo no se leyó bien<span class="vh"> (se abre en otra pestaña)</span></a></span>`;
     return;
@@ -2044,10 +2184,12 @@ function cuandoTxt(e){
 function renderFechas(){
   const ev = proximasFechas().slice(0, 4), el = $("#fechas"), hoy = hoyCal(), pE = sumarPlan();
   $("#fechasSub").innerHTML = CALENDARIO ? `Según el calendario académico ${CALENDARIO.anio} de la FIC. <a href="${CALENDARIO.url}" target="_blank" rel="noopener">Ver el calendario completo<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
+  $("#fCal").hidden = true;
   if (!ev.length){
     el.innerHTML = `<li><span class="vacio">Todavía no tengo cargado el calendario ${CALENDARIO ? CALENDARIO.anio + 1 : ""}. Mirá las fechas en ${linkBedelia("el sitio de Bedelía")}.</span></li>`;
     return;
   }
+  $("#fCal").hidden = false;
   el.innerHTML = ev.map(e => {
     const ini = fISO(e.desde), ahora = ini <= hoy;
     const sub = e.tramos ? e.tramos.map(([a, b]) => rango(a, b)).join(" y ") : e.hasta ? rango(e.desde, e.hasta) : "desde el " + fCorta(ini);
@@ -2194,11 +2336,14 @@ function renderPlanbar(){
   Object.keys(D.modulos).filter(k => D.modulos[k].aprob + D.modulos[k].pendiente < D.modulos[k].min).forEach(k => { const f = faltaMod(k, p);
     partes.push(`<span class="it">${k}: ${f ? `<b class="bad">faltarían ${f}</b>` : `<b class="ok">cubierto</b>`}</span>`); });
   el.classList.toggle("open", planAbierto);
-  el.innerHTML = `<span class="ttl">Tu plan: ${p.n} materia${p.n>1?"s":""}, ${p.cr} créditos</span>${partes.join("")}<span class="sp"></span>
+  const nAv = planPorSemestre().reduce((a, f) => a + f.avisos.length, 0);
+  el.innerHTML = `<span class="ttl">Tu plan: ${p.n} materia${p.n>1?"s":""}, ${p.cr} créditos</span>${partes.join("")}<span class="sp"></span><span class="pb-btns">
     <button type="button" class="btn ghost pb-more" id="planMore" aria-expanded="${planAbierto}">${planAbierto ? "Ocultar detalle" : "Ver detalle"}</button>
-    <button type="button" class="btn ghost" id="planClr">Vaciar</button>`;
+    <button type="button" class="btn" id="planVerSem">Por semestre${nAv ? ` <span class="pb-av">${nAv === 1 ? "1 aviso" : nAv + " avisos"}</span>` : ""}</button>
+    <button type="button" class="btn ghost" id="planClr">Vaciar</button></span>`;
   $("#planMore").onclick = () => { planAbierto = !planAbierto; renderPlanbar(); };
-  $("#planClr").onclick = () => { plan.clear(); store.set("plan", []); planE.clear(); store.del("planElectivas"); renderSummary(); renderNext(); renderMalla(); renderElectivas(); renderFechas(); };
+  $("#planVerSem").onclick = abrirPlanSem;
+  $("#planClr").onclick = () => { plan.clear(); store.set("plan", []); planE.clear(); store.del("planElectivas"); planSem = {}; store.del("planSem"); renderSummary(); renderNext(); renderMalla(); renderElectivas(); renderFechas(); };
 }
 
 function renderFaq(){
@@ -2405,19 +2550,30 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-elec
 const SECCIONES = [["summary", "Créditos"], ["bloqueNext", "Lo próximo"], ["bloqueFechas", "Próximas fechas"], ["bloqueMalla", () => $("#mallaTit").textContent || "Tu malla"],
   ["bloqueElectivas", "Electivas"], ["bloqueFaq", "Cómo funciona"], ["bloqueEsc", "Tu escolaridad"], ["ayuda", "Ayuda"]];
 let menuDesde = null;
+let menuFin = null;
+/** Lleva la altura del menú de la actual a `h` px y, al terminar, ejecuta `fin`. */
+function alturaMenu(n, h, fin){
+  clearTimeout(menuFin);
+  n.style.height = n.getBoundingClientRect().height + "px"; void n.offsetHeight;
+  n.style.height = h + "px";
+  menuFin = setTimeout(fin, 340);
+}
 function cerrarMenu(ya){ const n = $("#menuNav"); if (n.hidden) return; n.classList.remove("abierto");
-  if (ya){ n.hidden = true; }   // sin animación: para saltar a una sección sin que la barra cambie de alto en el medio
   document.querySelectorAll("[data-menu]").forEach(b => b.setAttribute("aria-expanded", "false"));
-  setTimeout(() => { if (!n.classList.contains("abierto")) n.hidden = true; }, 330); if (menuDesde) menuDesde.focus({preventScroll: true}); menuDesde = null; }
+  if (ya){ clearTimeout(menuFin); n.hidden = true; n.style.height = ""; }   // sin animación: para saltar a una sección sin que la barra cambie de alto en el medio
+  else alturaMenu(n, 0, () => { if (!n.classList.contains("abierto")){ n.hidden = true; n.style.height = ""; } });
+  if (menuDesde) menuDesde.focus({preventScroll: true}); menuDesde = null; }
 function abrirMenu(btn){
   // Solo las secciones que se ven, en el orden en que están en la página (la malla puede ir al final).
   const vis = SECCIONES.map(([id, l]) => [$("#" + id), typeof l === "function" ? l() : l]).filter(([el]) => el && !el.hidden && el.offsetParent !== null)
     .sort((a, b) => a[0].compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
   $("#menuLista").innerHTML = vis.map(([el, l]) => `<li><a href="#${el.id}" data-ir="${el.id}">${esc(l)}</a></li>`).join("");
   const n = $("#menuNav"); btn.closest(".minibar, header.top").appendChild(n);   // el menú es parte de la barra
-  n.hidden = false; menuDesde = btn;
+  const yaAbierto = !n.hidden && n.classList.contains("abierto");
+  if (n.hidden){ n.style.height = "0px"; n.hidden = false; }
+  n.classList.add("abierto"); menuDesde = btn;
   marcarActual(false);
-  requestAnimationFrame(() => n.classList.add("abierto"));
+  if (!yaAbierto) alturaMenu(n, n.querySelector(".menu-in").getBoundingClientRect().height, () => { if (n.classList.contains("abierto")) n.style.height = ""; });
   document.querySelectorAll("[data-menu]").forEach(b => b.setAttribute("aria-expanded", "true"));
   n.querySelector("a")?.focus({preventScroll: true});
 }
@@ -2551,7 +2707,7 @@ async function leerPDF(file){
       throw new Error("formato");
     }
     ULTIMO_ERROR = null;
-    plan = new Set(); store.set("plan", []); planE = new Set(); store.del("planElectivas"); store.del("orientacion");
+    plan = new Set(); store.set("plan", []); planE = new Set(); store.del("planElectivas"); planSem = {}; store.del("planSem"); store.del("orientacion");
     msg.textContent = "";
     cargar(esc, false);
     $("#anuncio").textContent = `Escolaridad cargada: ${D.ucs.length} materias, ${D.total.aprob} de ${D.total.min} créditos.`;
@@ -2623,7 +2779,7 @@ $("#btnBorrar").onclick = () => {
     <p>Se borra${n ? "n" : ""} de este dispositivo tu escolaridad${n ? ` y tu plan de ${n} materia${n > 1 ? "s" : ""}` : ""}. Para volver a ver tu avance, vas a tener que cargar el PDF de nuevo.</p>
     <div class="cta"><button type="button" class="btn primary" id="borrarSi">Borrar</button><button type="button" class="btn" id="borrarNo">Cancelar</button></div>`;
   $("#detX").onclick = $("#borrarNo").onclick = () => $("#det").close();
-  $("#borrarSi").onclick = () => { $("#det").close(); store.del("escolaridad"); store.del("plan"); store.del("planElectivas"); store.del("orientacion"); plan = new Set(); planE = new Set(); cargar(escolaridadEjemplo(PLAN), true); };
+  $("#borrarSi").onclick = () => { $("#det").close(); store.del("escolaridad"); store.del("plan"); store.del("planElectivas"); store.del("planSem"); store.del("orientacion"); plan = new Set(); planE = new Set(); planSem = {}; cargar(escolaridadEjemplo(PLAN), true); };
   $("#det").showModal(); $("#borrarNo").focus();
 };
 
@@ -2653,20 +2809,105 @@ $("#btnXlsx").onclick = async () => {
     if (!D.info.otro_plan) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(D.malla.map(m => ({"Código": m.cod, "Materia": m.nombre, "Créditos": m.cr ?? "", "Módulo": m.mod || "", "Semestre": m.sem,
       "Tipo": m.tipo === "oblig" ? "Obligatoria" : "Opcional", "Orientaciones": m.ori.join(", "), "Previas": m.prev.map(x => `${x.nombre} (${x.tipo})`).join("; "),
       "Estado": (enPlan(m) ? "En mi plan" : EST[m.estado][0]), "Observaciones": m.nota || ""}))), "Malla");
+    const PS = planPorSemestre();
+    if (PS.length) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(PS.map(f => ({"Semestre": semNombre(f.i), "Código": f.cod, "Materia": f.nombre, "Créditos": f.cr,
+      "Suma a": f.mod, "Tipo": f.tipo, "Avisos": f.avisos.map(a => a.replace(/<[^>]+>/g, "")).join(" ")}))), "Mi plan");
     const data = X.write(wb, {bookType:"xlsx", type:"array"});
     contar("excel", "Descargó el Excel");
-    const nombre = DEMO ? "escolaridad-ejemplo.xlsx" : "mi-escolaridad.xlsx";
-    if (window.claude && window.claude.use){
-      const dl = await window.claude.use("downloads");
-      if (!dl){ msg.className = "msg err"; msg.textContent = "La descarga no está disponible en esta vista."; $("#loader").hidden = false; return; }
-      try { await dl.save({filename: nombre, data}); }
-      catch(err){ if (err && err.code !== "declined"){ msg.className = "msg err"; msg.textContent = "No se pudo guardar el Excel en esta vista. Probá desde un navegador en la computadora."; $("#loader").hidden = false; } }
-    } else {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-      a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    }
+    await bajarArchivo(DEMO ? "escolaridad-ejemplo.xlsx" : "mi-escolaridad.xlsx", data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "el Excel");
   } catch(e){ msg.className = "msg err"; msg.textContent = "No se pudo armar el Excel. Revisá la conexión y probá de nuevo."; $("#loader").hidden = false; }
 };
+
+/** Guarda un archivo: en la vista de Claude con su permiso de descargas; en el navegador, con un enlace. */
+async function bajarArchivo(nombre, data, tipo, que){
+  const msg = $("#msg");
+  if (window.claude && window.claude.use){
+    const dl = await window.claude.use("downloads");
+    if (!dl){ msg.className = "msg err"; msg.textContent = "La descarga no está disponible en esta vista."; $("#loader").hidden = false; return; }
+    try { await dl.save({filename: nombre, data}); }
+    catch(err){ if (err && err.code !== "declined"){ msg.className = "msg err"; msg.textContent = `No se pudo guardar ${que} en esta vista. Probá desde un navegador.`; $("#loader").hidden = false; } }
+  } else {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: tipo}));
+    a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+}
+
+// ---------- Fechas al calendario (.ics) ----------
+/** Un evento de día entero por período (o por renglón del detalle), con un aviso a las 9 del día anterior. */
+function armarIcs(){
+  const hoy = hoyCal(), ics = s => String(s).replace(/\\/g, "\\\\").replace(/[;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const d8 = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const sig = s => { const d = fISO(s); d.setDate(d.getDate() + 1); return d; };
+  const sello = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const doblar = l => { const out = []; let cur = "", n = 0;   // renglones de 75 bytes como pide el formato
+    for (const ch of l){ const b = new TextEncoder().encode(ch).length; if (n + b > (out.length ? 74 : 75)){ out.push(cur); cur = ""; n = 0; } cur += ch; n += b; }
+    out.push(cur); return out.join("\r\n "); };
+  const ev = [];
+  const agregar = (t, a, b) => { if (fISO(b || a) < hoy) return;
+    ev.push(["BEGIN:VEVENT", `UID:${a}-${ev.length + 1}-${normNombre(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}@malla-fic`, `DTSTAMP:${sello}`,
+      `DTSTART;VALUE=DATE:${d8(fISO(a))}`, `DTEND;VALUE=DATE:${d8(sig(b || a))}`, `SUMMARY:${ics(t)}`,
+      `DESCRIPTION:${ics(`Calendario académico ${CALENDARIO.anio} de la FIC: ${CALENDARIO.url}`)}`, "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${ics(t)}`, "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"]); };
+  for (const e of proximasFechas()){
+    if (e.detalle) e.detalle.forEach(([t, a, b]) => agregar(`${e.titulo}: ${t.charAt(0).toLowerCase() + t.slice(1)}`, a, b));
+    else if (e.tramos) e.tramos.forEach(([a, b], i) => agregar(e.tramos.length > 1 ? `${e.titulo} (${i + 1}.ª parte)` : e.titulo, a, b));
+    else agregar(e.titulo, e.desde, e.hasta);
+  }
+  return {n: ev.length, txt: ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Malla FIC//Fechas FIC//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${ics("Fechas FIC " + CALENDARIO.anio)}`, ...ev.flat(), "END:VCALENDAR"].map(doblar).join("\r\n") + "\r\n"};
+}
+$("#btnIcs").onclick = async () => {
+  const c = armarIcs(); if (!c.n) return;
+  contar("calendario", "Bajó las fechas al calendario");
+  await bajarArchivo(`fechas-fic-${CALENDARIO.anio}.ics`, new TextEncoder().encode(c.txt), "text/calendar;charset=utf-8", "el calendario");
+  $("#anuncio").textContent = `Archivo con ${c.n} fechas listo para abrir en tu calendario.`;
+};
+
+// ---------- Plan por semestre: diálogo ----------
+$("#planSemX").onclick = () => $("#planSem").close();
+$("#planSem").addEventListener("click", e => { if (e.target === $("#planSem")) $("#planSem").close(); });
+$("#planSemBody").addEventListener("change", e => {
+  const sel = e.target.closest("select[data-ps]"); if (!sel) return;
+  planSem[sel.dataset.ps] = sel.value; store.set("planSem", planSem);
+  const nom = sel.closest("li").querySelector(".ps-nom").firstChild.textContent;
+  renderPlanSem(sel.dataset.ps); renderPlanbar();
+  $("#anuncio").textContent = `${nom} pasó al ${semNombre(semIdx(sel.value))}.`;
+});
+
+// ---------- Resumen para imprimir ----------
+function armarResumen(){
+  const I = D.info, CA = CARR(), R = REF(), OP = !DEMO && I.otro_plan, hoy = hoyCal();
+  const fila = cs => `<tr>${cs.map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join("")}</tr>`;
+  const tabla = (cab, filas) => `<table><thead><tr>${cab.map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${filas.join("")}</tbody></table>`;
+  const carrera = "Licenciatura en " + (CA ? I.carrera_nombre : "Comunicación");
+  const ori = !CA && !OP && I.orientacion_nombre ? `, orientación ${esc(I.orientacion_nombre)}` : "";
+  const plan = CA ? "" : OP ? `, plan ${esc(I.plan || "anterior")}` : ", plan 2019";
+  const pr = (I.promedios || {}).ponderado;
+  let h = `<header><p class="r-marca">Malla FIC</p><h1>${DEMO ? "Resumen del ejemplo" : "Resumen de la escolaridad"}</h1>
+    <p>${esc(carrera)}${plan}${ori}.${I.emision ? ` Escolaridad del ${esc(I.emision)}.` : ""} Hecho el ${hoy.getDate()}/${hoy.getMonth() + 1}/${hoy.getFullYear()}.</p></header>
+    <p class="r-total"><b>${D.total.aprob} de ${D.total.min} créditos</b> aprobados${D.total.min > D.total.aprob ? `, faltan ${D.total.min - D.total.aprob}` : ""}.${pr ? ` Promedio ponderado por créditos: <b>${Number(pr).toFixed(2)}</b>.` : ""}</p>`;
+  const ns = [1,2,3].filter(n => D.ciclos[n]), conPend = ns.some(n => D.ciclos[n].pendiente);
+  const cic = ns.map(n => { const c = D.ciclos[n];
+    return fila([CICLO[n], c.min, c.aprob, ...(conPend ? [c.pendiente || 0] : []), c.falta ? c.falta : "completo"]); });
+  if (cic.length) h += `<h2>Ciclos</h2>` + tabla(["Ciclo", "Mínimo", "Aprobados", ...(conPend ? ["Con examen pendiente"] : []), "Faltan"], cic);
+  if (CA) h += `<h2>Módulos</h2>` + tabla(["Módulo", "Mínimo", "Aprobados", "Faltan"], D.carrera.secciones.map(x => fila([esc(x.nombre), x.min, x.aprob, x.falta || "completo"])));
+  else if (!OP) h += `<h2>Módulos</h2>` + tabla(["Módulo", "Mínimo", "Aprobados", "Con examen pendiente", "Faltan"],
+    Object.entries(D.modulos).map(([k, m]) => fila([`${k}, ${esc(m.nombre)}`, m.min, m.aprob, m.pendiente || 0, Math.max(0, m.min - m.aprob) || "completo"])));
+  const pend = D.ucs.filter((u, i, a) => u.estado === "pendiente_examen" && !(u.cr === 0 && a.some(v => v !== u && v.estado === u.estado && v.nombre === u.nombre && v.cr > 0)));
+  if (pend.length) h += `<h2>Exámenes pendientes</h2><ul>${pend.map(u => `<li>${esc(nombreUC(u))}, ${crTxt(u.cr)}${u.fecha_curso ? `, curso aprobado el ${esc(u.fecha_curso)}` : ""}.</li>`).join("")}</ul>`;
+  const falta = [...document.querySelectorAll("#next > details")].map(d => { const t = d.querySelector("summary .t"), s2 = d.querySelector("summary .s");
+    const sub = s2 ? s2.textContent.trim() : "";
+    return t ? `<li><b>${esc(t.textContent.trim())}</b>${sub ? `. ${esc(sub.charAt(0).toUpperCase() + sub.slice(1)).replace(/\.?$/, ".")}` : ""}</li>` : ""; }).join("");
+  if (falta) h += `<h2>Lo que falta</h2><ul>${falta}</ul>`;
+  const PS = R || CA ? [] : planPorSemestre();
+  if (PS.length){ h += `<h2>Plan por semestre</h2>`;
+    for (const i of [...new Set(PS.map(f => f.i))]){ const fs = PS.filter(f => f.i === i);
+      h += `<h3>${semNombre(i)}: ${fs.reduce((a, f) => a + f.cr, 0)} créditos</h3><ul>${fs.map(f => `<li>${esc(f.nombre)}, ${f.tipo.toLowerCase()}, ${crTxt(f.cr)}${f.mod ? `, suma a ${esc(f.mod)}` : ""}.${f.avisos.length ? ` <i>${f.avisos.join(" ")}</i>` : ""}</li>`).join("")}</ul>`; } }
+  h += `<p class="r-pie">Sale de la escolaridad de Bedelías y de la malla de la FIC. Si algo no coincide, vale lo que diga Bedelía.</p>`;
+  $("#impresion").innerHTML = h;
+}
+window.addEventListener("beforeprint", () => { if (D) armarResumen(); });
+$("#btnResumen").onclick = () => { armarResumen(); contar("resumen", "Imprimió el resumen"); window.print(); };
 
 // ---------- Inicio ----------
 $("#mallaFecha").textContent = PLAN.actualizada || "";
