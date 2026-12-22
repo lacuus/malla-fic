@@ -27,7 +27,7 @@
 <script>try{var t=JSON.parse(localStorage.getItem("mallafic:tema"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: una columna de trabajo — resumen arriba, "lo próximo" como checklist, la malla por semestre como fichas, barra de plan fija abajo. */
 :root{
@@ -36,9 +36,10 @@
   --accent:#1c4f8a; --accent-soft:#e3ecf7;
   --ok:#17704a; --ok-soft:#dff1e7; --warn:#8f5500; --warn-soft:#fbeed6;
   --bad:#b8392a; --bad-soft:#f9e2de; --plan:#6d35c0; --plan-soft:#ece3fa;
-  --f-display:"Geist", -apple-system, "Segoe UI", system-ui, sans-serif;
-  --f-body:"Geist", -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
-  --f-mono:"Geist", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --f-titulo:"Newsreader", Georgia, "Times New Roman", serif;   /* solo títulos */
+  --f-display:"Schibsted Grotesk", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --f-body:"Schibsted Grotesk", -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  --f-mono:"Schibsted Grotesk", -apple-system, "Segoe UI", system-ui, sans-serif;
   --ori:#1479c9;
   --fill-ok:#2a8a5c; --fill-warn:#dc9a2c;
   --r:20px; --r-sm:12px;
@@ -438,22 +439,20 @@ footer a{color:var(--accent)}
   --ok:#4ade80; --ok-soft:#0f2e1c; --warn:#fbbf24; --warn-soft:#352709; --bad:#ff7a6b; --bad-soft:#3d1a16;
 }
 /* 1. Títulos en peso medio y con las letras más juntas. */
-h1,h2,h3{font-weight:600;letter-spacing:-.025em}
+h1,h2,h3,.minibar .mb-marca{font-family:var(--f-titulo);font-weight:600;letter-spacing:-.012em;font-optical-sizing:auto}
 h2{font-size:24px}
 .big span{font-weight:600;letter-spacing:-.05em}
 .mod .k b{font-weight:600;letter-spacing:-.02em}
 .oribar .val{font-weight:600;letter-spacing:-.015em;color:var(--accent)}
-/* 2. Barra de arriba flotante: queda fija al bajar (en computadora). */
-.wrap{padding-top:12px}
-header.top{position:sticky;top:10px;z-index:20;align-items:center;border-radius:20px;padding:12px 14px 12px 20px;
-  -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
-/* ::after es el fondo de la barra; ::before, una franja del color de la página arriba, para que no se asome el contenido al bajar. */
-header.top::before,header.top::after{content:"";position:absolute;z-index:-1;pointer-events:none}
-header.top::before{left:-8px;right:-8px;top:-11px;bottom:50%;background:var(--bg)}
-header.top::after{inset:0;border-radius:inherit;background:color-mix(in srgb, var(--surface) 86%, transparent);
-  border:1px solid var(--line-card);box-shadow:var(--shadow)}
+/* 2. Barra de arriba pegada al borde y de lado a lado: queda fija al bajar (en computadora).
+   ::after es el fondo y ::before la línea de abajo; los dos se estiran a todo el ancho con una sombra recortada (sin barra de desplazamiento horizontal). */
+.wrap{padding-top:0}
+header.top{position:sticky;top:0;z-index:20;align-items:center;padding:14px 0;margin-bottom:8px}
+header.top::before,header.top::after{content:"";position:absolute;z-index:-1;pointer-events:none;clip-path:inset(0 -100vmax)}
+header.top::after{inset:0;background:var(--surface);box-shadow:0 0 0 100vmax var(--surface)}
+header.top::before{left:0;right:0;bottom:-1px;height:1px;background:var(--line);box-shadow:0 0 0 100vmax var(--line);z-index:0}
 header.top .brand h1{font-size:24px}
-@media (max-width:700px){header.top{position:relative;top:0;padding:14px 16px}header.top::before{display:none}}
+@media (max-width:700px){header.top{position:relative;top:0;padding:14px 0}}
 /* 3. Tarjetas con sombra suave en vez de borde marcado; botones más redondeados. */
 .card,.mod,.oribar,.next details,.list,.checks,details.fold,details.esc,.fechas>li{border-color:var(--line-card);box-shadow:var(--shadow)}
 .oribar.aviso{border-color:var(--warn)}
@@ -505,13 +504,13 @@ body.loader-fuera #btnCargarPdf.al-bajar,body.loader-fuera #mbCargar.al-bajar{ma
 /* 9. Barra compacta de celular (como la de cobrando): baja deslizándose al pasar la barra de arriba. */
 .minibar{display:none}
 @media (max-width:700px){
-  .minibar{display:flex;align-items:center;gap:8px;position:fixed;z-index:30;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top, 0px));
-    padding:7px 7px 7px 16px;border-radius:18px;border:1px solid var(--line-card);box-shadow:var(--shadow);
-    background:color-mix(in srgb, var(--surface) 88%, transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);
+  .minibar{display:flex;align-items:center;gap:8px;position:fixed;z-index:30;left:0;right:0;top:0;
+    padding:calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+    border-bottom:1px solid var(--line);background:var(--surface);
     transform:translateY(calc(-100% - 20px));visibility:hidden;
     transition:transform .45s cubic-bezier(.22,1,.36,1),visibility 0s linear .45s}
   body.cabecera-fuera .minibar{transform:none;visibility:visible;transition-delay:0s}
-  .minibar .mb-marca{font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
+  .minibar .mb-marca{font-family:var(--f-titulo);font-size:19px;font-weight:600;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
   .minibar .btn{padding:8px 12px;font-size:13px}
   body.loader-fuera .minibar #mbCargar.al-bajar{padding-inline:12px}
 }
@@ -576,7 +575,7 @@ main section.block,#summary{scroll-margin-top:108px}
 @media (max-width:700px){
   /* En celular la barra de arriba solo muestra ☰; el modo oscuro va dentro del menú. */
   header.top .actions .tema{display:none}
-  header.top .menu-btn{position:absolute;top:14px;right:14px}
+  header.top .menu-btn{position:absolute;top:14px;right:0}
   header.top .brand{padding-right:60px}
   header.top .menu-tema{padding-left:8px}
   .minibar{flex-wrap:wrap}
@@ -588,6 +587,73 @@ main section.block,#summary{scroll-margin-top:108px}
   main section.block,#summary{scroll-margin-top:84px}
 }
 @media (prefers-reduced-motion:reduce){.menu-nav,.menu-in{transition:none}}
+/* 13. Cada sección con su forma (no todas «título, bajada gris y tarjetas»). */
+/* Créditos: los módulos en una sola tira dividida por líneas finas, no tarjetas sueltas. */
+#summary .mods:not(.ciclos-det){gap:1px;background:var(--line);border:1px solid var(--line-card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+#summary .mods:not(.ciclos-det) .mod{border:0;border-radius:0;box-shadow:none}
+/* Lo próximo: un camino numerado, paso por paso, unido por una línea. */
+#bloqueNext .block-head{display:block;margin-bottom:6px}
+#bloqueNext .block-head p{margin-top:2px}
+#next{counter-reset:paso;gap:0}
+#next>details{counter-increment:paso;position:relative;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+#next>details+details{border-top:1px solid var(--line)}
+#next>details:not(:last-child)::before{content:"";position:absolute;left:15px;top:50px;bottom:-16px;width:2px;background:var(--line)}
+#next summary{padding:14px 6px 14px 0;gap:16px}
+#next summary .chev,#faq summary .chev{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center}
+#next summary .dot{position:relative;z-index:1;width:32px;height:32px;display:grid;place-items:center;background:var(--bg);border:2.5px solid var(--faint);color:var(--ink);font:600 14px/1 var(--f-display);font-variant-numeric:tabular-nums}
+#next summary .dot::after{content:counter(paso)}
+#next summary .dot.todo{border-color:var(--fill-warn)} #next summary .dot.bad{border-color:var(--fill-bad)} #next summary .dot.ok{border-color:var(--fill-ok)}
+#next .body{padding:0 0 16px 48px;border-top:0}
+#bloqueNext .checks{margin-top:12px;background:var(--sunk);border-color:transparent;box-shadow:none}
+/* Próximas fechas: una línea de tiempo (de lado en computadora, hacia abajo en celular). */
+#fechas{gap:0}
+#fechas>li{position:relative;background:none;border:0;border-radius:0;box-shadow:none}
+#fechas>li::before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--faint)}
+#fechas>li.ahora::before{background:var(--accent);border-color:var(--accent)}
+@media (min-width:861px){
+  #fechas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:2px solid var(--line);margin-top:8px}
+  #fechas>li{display:flex;flex-direction:column;gap:8px;padding:22px 20px 4px 0}
+  #fechas>li::before{top:-8px;left:0}
+  #fechas .dia{align-self:flex-start;width:52px}
+  #fechas .cuando{text-align:left;order:-1;font-size:12px}
+}
+@media (max-width:860px){
+  #fechas{border-left:2px solid var(--line);margin-left:6px}
+  #fechas>li{padding:12px 0 12px 18px}
+  #fechas>li::before{left:-8px;top:24px}
+}
+/* Electivas: catálogo con los filtros en una columna al costado (en computadora). */
+@media (min-width:861px){
+  #bloqueElectivas:not([hidden]){display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 28px;align-items:start}
+  #bloqueElectivas .block-head{grid-column:1;grid-row:1;display:block;margin:0 0 14px}
+  #bloqueElectivas .block-head p{margin-top:6px}
+  #bloqueElectivas .toolbar{grid-column:1;grid-row:2;align-self:start;flex-direction:column;align-items:stretch;position:sticky;top:96px;margin:0}
+  #bloqueElectivas #eMod{flex-direction:column;align-items:stretch}
+  #bloqueElectivas #eMod button{text-align:left}
+  #bloqueElectivas #eTxt{flex:none;min-width:0;width:100%}
+  #elecLista{grid-column:2;grid-row:1 / span 2}
+  #elecNota{grid-column:2;grid-row:3}
+}
+/* Cómo funciona: un glosario en dos columnas, sin cajas; la pregunta con la letra de los títulos. */
+#bloqueFaq .block-head{justify-content:flex-start;gap:4px 14px;padding-bottom:10px;border-bottom:2px solid var(--ink);margin-bottom:0}
+#faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;align-items:start}
+@media (max-width:760px){#faq{grid-template-columns:minmax(0,1fr)}}
+#faq .faq-col{display:flex;flex-direction:column;min-width:0}
+#faq details{background:none;border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line)}
+/* El paso a paso es una lista numerada común (no las filas de «Lo próximo»). */
+#faq .pasos li{display:list-item;padding:0 0 0 4px;border:0;font-size:14px;line-height:1.5}
+#faq .pasos li::marker{color:var(--muted);font-variant-numeric:normal}   /* el navegador les pone cifras de ancho fijo */
+#faq summary{grid-template-columns:1fr auto;padding:14px 6px 14px 0}
+#faq summary .dot{display:none}
+#faq summary .t{font-family:var(--f-titulo);font-size:18px;font-weight:500;letter-spacing:-.005em}
+#faq .body{padding:0 0 16px;border-top:0}
+/* Tu escolaridad: un cajón de archivo entre dos líneas, no otra tarjeta. */
+#escBox{background:none;border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#escBox>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:16px 0;font-family:var(--f-titulo);font-size:20px;font-weight:600}
+#escBox>summary::-webkit-details-marker{display:none}
+#escBox>summary::after{content:"›";font:400 22px/1 var(--f-body);color:var(--faint);transition:transform .2s cubic-bezier(.22,1,.36,1)}
+#escBox[open]>summary::after{transform:rotate(90deg)}
+#escBox .tblwrap{margin-bottom:16px}
 /* 11. Lista de electivas */
 .e-plan{font:600 13px/1.2 var(--f-body);color:var(--accent);background:var(--surface);border:1px solid var(--line-card);border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap}
 .e-plan:hover{background:var(--accent-soft)}
@@ -608,9 +674,9 @@ main section.block,#summary{scroll-margin-top:108px}
 .det .list{margin-top:6px}
 .det .list .item{padding:9px 12px}
 @media (max-width:520px){.item.elec{grid-template-columns:minmax(0,1fr)}.item.elec .side{grid-row:auto;grid-column:1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;min-width:0}.item.elec .side .pill{white-space:normal}}
-/* Los botones se hunden un poco al tocarlos y vuelven con un pequeño rebote. */
-.btn{transition:transform .35s cubic-bezier(.34,1.56,.64,1), background-color .15s, border-color .15s, color .15s}
-.btn:active{transform:scale(.95);transition-duration:.08s}
+/* Los botones se hunden apenas al tocarlos y vuelven con un movimiento corto que frena suave. */
+.btn{transition:transform .16s cubic-bezier(.22,1,.36,1), background-color .15s, border-color .15s, color .15s}
+.btn:active{transform:scale(.97);transition-duration:.06s}
 @media (prefers-reduced-motion:reduce){.btn,.btn:active{transition:none;transform:none}}
 body.dragging .loader{border-color:var(--accent)}
 </style>
@@ -618,7 +684,7 @@ body.dragging .loader{border-color:var(--accent)}
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>Malla FIC <span class="plan-tag" title="Lee escolaridades del plan 2019 y del plan 2012">Plan 2019 · 2012</span></h1>
+      <h1>Malla FIC <span class="plan-tag" title="Lee escolaridades del plan 2019 y del plan 2012">Planes 2019 y 2012</span></h1>
       <div class="sub" id="sub">Licenciatura en Comunicación</div>
     </div>
     <div class="actions">
@@ -1477,7 +1543,12 @@ const store = {
   del(k){ try { localStorage.removeItem("mallafic:"+k); } catch(e){} },
 };
 const CICLO = {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"};
-const VERSION = "2026-12-21";
+// Para escribir los datos como frase y no como fila cortada con puntos medios.
+const deCiclo = n => (/^Ciclo/.test(CICLO[n]) ? "del " : "de ") + CICLO[n];
+const enLista = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+const crTxt = c => c == null ? "? créditos" : c === 1 ? "1 crédito" : `${c} créditos`;
+const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const VERSION = "2026-12-22";
 const BEDELIA = "https://fic.edu.uy/bedelia";
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeylNXA_1YBefpQ460mKjn7XexeHW7zDakiMvr3R1-wcsfwTA/viewform";
 const FORM_CAMPOS = {datos:"entry.509708642", dispositivo:"entry.968456112", parte:"entry.165787495"};
@@ -1618,14 +1689,14 @@ function render(){
   // Nombres de los ciclos de la malla: en Archivología y Bibliotecología el del medio es «Intermedio» (semestres 3 a 6).
   Object.assign(CICLO, CA ? {1:"Ciclo Inicial", 2:"Ciclo Intermedio", 3:"Ciclo de Graduación"} : {1:"Ciclo Inicial", 2:"Profundización", 3:"Graduación"});
   const tag = $(".plan-tag");
-  tag.textContent = DEMO ? "Plan 2019 · 2012" : CA ? I.carrera_nombre : OP ? "Plan " + (I.plan || "anterior") : "Plan 2019";
+  tag.textContent = DEMO ? "Planes 2019 y 2012" : CA ? I.carrera_nombre : OP ? "Plan " + (I.plan || "anterior") : "Plan 2019";
   tag.title = DEMO ? "Lee escolaridades del plan 2019 y del plan 2012"
     : CA ? `Malla de la Licenciatura en ${I.carrera_nombre} (en prueba)`
     : OP ? "Tu plan según la escolaridad: el avance sale del resumen de Bedelía" : "Malla del plan 2019 de la Licenciatura en Comunicación";
   renderPlanAviso(); renderOriBar();
   renderMallaRef(OP);
-  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación · Archivología · Bibliotecología"
-    : ["Licenciatura en " + (CA ? I.carrera_nombre : "Comunicación"), I.emision && "escolaridad del " + I.emision].filter(Boolean).join(" · ");
+  $("#sub").textContent = DEMO ? "Licenciatura en Comunicación, Archivología y Bibliotecología"
+    : ["Licenciatura en " + (CA ? I.carrera_nombre : "Comunicación"), I.emision && "escolaridad del " + I.emision].filter(Boolean).join(", ");
   $("#btnCargar").textContent = DEMO ? "Cargar mi escolaridad" : "Cargar otra";
   $("#btnBorrar").hidden = DEMO;
   // En el ejemplo, el botón de la barra de arriba aparece solo cuando el cuadro para cargar el PDF ya no se ve.
@@ -1723,15 +1794,15 @@ function renderSummary(){
     else if (!c.comunesFalta) partes.push({h: `<span class="ok">✓ completo</span>`, c: `<span class="ok">✓ completado</span>`, r: ""});
     const [pri, ...demas] = partes;
     const cab = pri ? (pri.c ?? pri.h) : "";
-    const resto = [pri && pri.c !== undefined ? pri.r : "", ...demas.map(x => x.h)].filter(Boolean).join(" · ");
+    const resto = [pri && pri.c !== undefined ? pri.r : "", ...demas.map(x => x.h)].filter(Boolean); const restoTxt = enLista(resto);
     return `<div class="tramo">${bar(c.min, c.aprob, c.pendiente, p.c[n])}
       <div class="lab"><b>${CICLO[n]}</b>${cab ? `<span class="cab st">· ${cab}</span>` : ""}<span class="mono">${c.aprob}/${c.min}</span></div>
-      ${resto ? `<div class="st st-cel">${resto}</div>` : ""}</div>`;
+      ${restoTxt ? `<div class="st st-cel">${restoTxt}</div>` : ""}</div>`;
   }).join("");
   const OP = !DEMO && D.info.otro_plan;
   const mods = OP ? ns.map(detalleCiclo).join("") : Object.entries(D.modulos).map(([k,m]) => {
     const f = faltaMod(k, p), n = materiasDeModulo(k).aprob.length;
-    const st = m.aprob >= m.min ? `<span class="ok">✓ cubierto</span>` : f ? `<span class="need">${faltanCr(f)}</span>${materiasMinimas(k, f) ? ` · ${materiasTxt(materiasMinimas(k, f))}` : ""}` : `<span class="ok">cubierto</span> con lo pendiente${p.m[k] ? " y tu plan" : ""}`;
+    const st = m.aprob >= m.min ? `<span class="ok">✓ cubierto</span>` : f ? `<span class="need">${faltanCr(f)}</span>${materiasMinimas(k, f) ? ` (${materiasTxt(materiasMinimas(k, f))})` : ""}` : `<span class="ok">cubierto</span> con lo pendiente${p.m[k] ? " y tu plan" : ""}`;
     return `<button type="button" class="mod" data-mod="${k}"><div class="k"><b>${k}</b><span>${m.aprob}/${m.min}</span></div><div class="nm">${esc(m.nombre)}</div>
       ${bar(m.min, m.aprob, m.pendiente, p.m[k], true)}<div class="st">${st}</div>
       <div class="cnt"><span>${n} materia${n === 1 ? "" : "s"} aprobada${n === 1 ? "" : "s"}</span><span>Ver detalle →</span></div></button>`;
@@ -1740,7 +1811,7 @@ function renderSummary(){
     <div class="card">
       <div class="hero">
         <div><div class="eyebrow">Créditos aprobados</div>
-          <div class="big"><span class="mono">${T.aprob}</span><small>de ${T.min} · ${pct}%</small></div></div>
+          <div class="big"><span class="mono">${T.aprob}</span><small>de ${T.min} (${pct}%)</small></div></div>
         <p>Te faltan como mínimo <b>${faltaMin} créditos</b>.${faltaCiclos > T.min - T.aprob ? ` Son más que los ${T.min - T.aprob} hasta 360 porque cada ciclo tiene su propio mínimo y lo que sobra en uno no pasa al siguiente.` : ""}${I_prom()}</p>
       </div>
       <div class="ribbon" style="grid-template-columns:${ns.map(n => (D.ciclos[n].min || 1) + "fr").join(" ")}">${tramos}</div>
@@ -1754,19 +1825,19 @@ const nombreGrupo = g => /^COMUNES/.test(g) ? "Obligatorias (comunes)" : titulo(
 function detalleCiclo(n){
   const c = D.ciclos[n];
   const fila = (nombre, min, aprob, sub) => { const f = Math.max(0, min - aprob);
-    return `<li${sub ? ' class="sub"' : ""}><span>${esc(nombre)}</span><span class="mono">${aprob}${min ? "/" + min : ""}${f ? ` · <span class="need">faltan ${f}</span>` : min ? ` <span class="ok">✓</span>` : ""}</span></li>`; };
+    return `<li${sub ? ' class="sub"' : ""}><span>${esc(nombre)}</span><span class="mono">${aprob}${min ? "/" + min : ""}${f ? `, <span class="need">faltan ${f}</span>` : min ? ` <span class="ok">✓</span>` : ""}</span></li>`; };
   const lis = c.grupos.map(g => fila(nombreGrupo(g.nombre), g.min, g.aprob) + g.areas.filter(a => a.min).map(a => fila(titulo(a.nombre), a.min, a.aprob, true)).join("")).join("");
-  const st = c.falta ? `<span class="need">${faltanCr(c.falta)}</span>${c.comunesFalta ? ` · <span class="bad">${c.comunesFalta} de obligatorias</span>` : ""}`
+  const st = c.falta ? `<span class="need">${faltanCr(c.falta)}</span>${c.comunesFalta ? `, <span class="bad">${c.comunesFalta} de obligatorias</span>` : ""}`
     : c.comunesFalta ? `<span class="bad">faltan ${c.comunesFalta} obligatorios</span>` : `<span class="ok">✓ completo</span>`;
   return `<div class="mod ciclo-det"><div class="k"><b>${CICLO[n]}</b><span>${c.aprob}/${c.min}</span></div>${bar(c.min, c.aprob, c.pendiente, 0, true)}<div class="st">${st}</div>${lis ? `<ul class="grupos">${lis}</ul>` : ""}</div>`;
 }
-function I_prom(){ const p = D.info.promedios || {}; return p.ponderado ? `<br>Promedio ponderado por créditos: <b class="mono">${Number(p.ponderado).toFixed(2)}</b>.` : ""; }
+function I_prom(){ const p = D.info.promedios || {}; return p.ponderado ? `<br>Promedio ponderado por créditos: <b>${Number(p.ponderado).toFixed(2)}</b>.` : ""; }
 
 function sugerencias(filtro, max=6){
   return D.malla.filter(m => (m.estado === "disponible") && filtro(m))
     .sort((a,b) => (b.sugerida - a.sugerida) || (b.mi_ori - a.mi_ori) || (b.ciclo_n - a.ciclo_n) || ((b.cr||0) - (a.cr||0))).slice(0, max);
 }
-const liMateria = m => `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${m.cr ?? "?"} cr · ${CICLO[m.ciclo_n]}${m.sugerida ? " · sugerida para tu orientación" : m.mi_ori ? " · tu orientación" : ""}</span></li>`;
+const liMateria = m => `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${crTxt(m.cr)} en ${CICLO[m.ciclo_n]}${m.sugerida ? ", sugerida para tu orientación" : m.mi_ori ? ", de tu orientación" : ""}</span></li>`;
 
 /** Ciclo (Comunicación) o módulo (Archivología y Bibliotecología) donde la escolaridad pone una materia. */
 function dondeCuenta(u){
@@ -1792,11 +1863,11 @@ function abrirUC(i){
     <div style="margin-top:10px"><span class="pill ${cls}">${lbl}</span></div>
     <dl class="facts">
       <div><dt>Créditos</dt><dd class="mono">${u.cr}</dd></div>
-      <div><dt>Cuenta en</dt><dd>${esc([dondeCuenta(u), u.grupo && titulo(u.grupo), u.area && titulo(u.area)].filter(Boolean).join(" · "))}</dd></div>
+      <div><dt>Cuenta en</dt><dd>${esc([dondeCuenta(u), u.grupo && titulo(u.grupo), u.area && titulo(u.area)].filter(Boolean).join(", "))}</dd></div>
     </dl>
     <p>${u.electiva ? `Es un curso de otro servicio de la Universidad (${esc(u.electiva.servicio)}) que está en la ${lista ? `<a href="${esc(lista)}" target="_blank" rel="noopener">lista de electivas de la FIC<span class="vh"> (se abre en otra pestaña)</span></a>` : "lista de electivas de la FIC"}.`
       : "No la encontré en la malla ni en la lista de electivas de este año."} Suma los créditos que figuran en tu escolaridad, en ${esc(dondeCuenta(u))}.</p>
-    <h4>En tu escolaridad</h4><ul><li>${esc(u.nombre)}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}</li></ul>`;
+    <h4>En tu escolaridad</h4><ul><li>${esc(u.nombre)}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? ", el " + u.fecha_final : u.fecha_curso ? ", curso del " + u.fecha_curso : ""}</li></ul>`;
   $("#detX").onclick = () => $("#det").close();
   if (!$("#det").open) $("#det").showModal();
   $("#detBody").scrollTop = 0;
@@ -1809,25 +1880,25 @@ function pintarNext(items){
 }
 
 // ---------- Archivología y Bibliotecología ----------
-const liOblig = o => `<li><button class="linkish" data-cod="${esc(o.cod)}">${esc(o.nombre)}</button><span class="m">${o.cr} cr · ${o.sem}.º sem.</span></li>`;
+const liOblig = o => `<li><button class="linkish" data-cod="${esc(o.cod)}">${esc(o.nombre)}</button><span class="m">${crTxt(o.cr)}, ${o.sem}.º semestre</span></li>`;
 function renderSummaryCarrera(){
   const T = D.total, C = D.carrera;
   const faltaMods = C.secciones.reduce((s,x) => s + x.falta, 0);
   const faltaMin = Math.max(T.min - T.aprob, faltaMods);
   const pct = Math.round(100 * T.aprob / T.min);
   const fila = (nombre, min, aprob) => { const f = Math.max(0, min - aprob);
-    return `<li><span>${esc(nombre)}</span><span class="mono">${aprob}/${min}${f ? ` · <span class="need">faltan ${f}</span>` : ` <span class="ok">✓</span>`}</span></li>`; };
+    return `<li><span>${esc(nombre)}</span><span class="mono">${aprob}/${min}${f ? `, <span class="need">faltan ${f}</span>` : ` <span class="ok">✓</span>`}</span></li>`; };
   const cards = C.secciones.map(s => {
-    const st = s.falta ? `<span class="need">${faltanCr(s.falta)}</span>${s.pendiente ? ` · ${s.pendiente} con examen pendiente` : ""}` : `<span class="ok">✓ completo</span>`;
+    const st = s.falta ? `<span class="need">${faltanCr(s.falta)}</span>${s.pendiente ? `, ${s.pendiente} con examen pendiente` : ""}` : `<span class="ok">✓ completo</span>`;
     const lis = s.grupos.map(g => fila(titulo(g.nombre), g.min, g.aprob)).join("");
     return `<div class="mod ciclo-det"><div class="k"><b>${esc(s.nombre)}</b><span>${s.aprob}/${s.min}</span></div>${bar(s.min, s.aprob, s.pendiente, 0, true)}<div class="st">${st}</div>${lis ? `<ul class="grupos">${lis}</ul>` : ""}</div>`;
   }).concat(C.sinEmpezar.map(x => { const cr = x.obligatorias.reduce((a,o) => a + (o.cr||0), 0);
-    return `<div class="mod ciclo-det"><div class="k"><b>${esc(x.nombre)}</b><span>0</span></div><div class="st">Todavía no tenés materias en este módulo · ${x.obligatorias.length} obligatoria${x.obligatorias.length === 1 ? "" : "s"}, ${cr} créditos</div></div>`; })).join("");
+    return `<div class="mod ciclo-det"><div class="k"><b>${esc(x.nombre)}</b><span>0</span></div><div class="st">Todavía no tenés materias en este módulo, que tiene ${x.obligatorias.length} obligatoria${x.obligatorias.length === 1 ? "" : "s"} y ${cr} créditos</div></div>`; })).join("");
   $("#summary").innerHTML = `
     <div class="card">
       <div class="hero">
         <div><div class="eyebrow">Créditos aprobados</div>
-          <div class="big"><span class="mono">${T.aprob}</span><small>de ${T.min} · ${pct}%</small></div></div>
+          <div class="big"><span class="mono">${T.aprob}</span><small>de ${T.min} (${pct}%)</small></div></div>
         <p>Te faltan como mínimo <b>${faltaMin} créditos</b>.${faltaMods > T.min - T.aprob ? ` Son más que los ${T.min - T.aprob} hasta ${T.min} porque cada módulo tiene su propio mínimo y lo que sobra en uno no completa otro.` : ""}${I_prom()}</p>
       </div>
       <div style="margin-top:14px">${bar(T.min, T.aprob, T.pendiente, 0)}</div>
@@ -1843,16 +1914,16 @@ function renderNextCarrera(items){
     const gs = s.grupos.filter(g => g.min > g.aprob);
     if (!s.falta && !gs.length) continue;
     if (s.opcionales){
-      items.push({k:"todo", t:"Completar opcionales", s: [s.falta && faltanCr(s.falta), ...gs.map(g => `${titulo(g.nombre)}: faltan ${g.min - g.aprob}`)].filter(Boolean).join(" · "),
+      items.push({k:"todo", t:"Completar opcionales", s: [s.falta && faltanCr(s.falta), ...gs.map(g => `${titulo(g.nombre)}: faltan ${g.min - g.aprob}`)].filter(Boolean).join("; "),
         b: `<ul>${s.grupos.map(g => `<li><span>${esc(titulo(g.nombre))}</span><span class="m">${g.aprob} de ${g.min}${g.aprob >= g.min ? " ✓" : ""}</span></li>`).join("")}</ul>
           <p class="hint">Las optativas que se ofrecen están al final de la malla. Las electivas se hacen en otras facultades: ${linkElectivas}.</p>`});
     } else {
-      items.push({k:"todo", t:"Completar " + s.nombre, s: faltanCr(s.falta) + (s.pendiente ? ` · ${s.pendiente} con examen pendiente` : ""),
+      items.push({k:"todo", t:"Completar " + s.nombre, s: faltanCr(s.falta) + (s.pendiente ? `, ${s.pendiente} con examen pendiente` : ""),
         b: s.obligatorias.length ? `<p class="hint">Obligatorias de este módulo que todavía no aprobaste:</p><ul>${s.obligatorias.map(liOblig).join("")}</ul>`
           : `<p class="hint">Ya aprobaste todas las obligatorias que la malla pone en este módulo. ${linkBedelia("Consultá con Bedelía qué te falta ›")}</p>`});
     }
   }
-  if (C.sinEmpezar.length) items.push({k:"todo", t:"Módulos que todavía no empezaste", s: C.sinEmpezar.map(x => x.nombre).join(" · "),
+  if (C.sinEmpezar.length) items.push({k:"todo", t:"Módulos que todavía no empezaste", s: enLista(C.sinEmpezar.map(x => x.nombre)),
     b: C.sinEmpezar.map(x => `<p class="hint"><b>${esc(x.nombre)}</b></p><ul>${x.obligatorias.map(liOblig).join("")}</ul>`).join("")
       + `<p class="hint">Bedelía muestra el mínimo de cada módulo recién cuando tenés materias en él.</p>`});
   if (C.tfg.ok) items.push({k:"ok", t:"Podés hacer el Trabajo Final de Grado", s:`Tenés más de ${C.tfg.min} créditos`, b:`<p class="hint">Vale 30 créditos y se acredita en el Ciclo de Graduación.</p>`});
@@ -1870,12 +1941,12 @@ function renderNextCarrera(items){
 function abrirCarrera(m, ucs, lbl, cls){
   const C = D.carrera;
   $("#detBody").innerHTML = `
-    <div class="hd"><div><h3 id="detTitle">${esc(m.nombre)}</h3><div class="code">${[m.cod_real, m.tipo === "oblig" ? "Obligatoria" : "Optativa"].filter(Boolean).map(esc).join(" · ")}</div></div>
+    <div class="hd"><div><h3 id="detTitle">${esc(m.nombre)}</h3><div class="code">${m.tipo === "oblig" ? "Obligatoria" : "Optativa"}${m.cod_real ? `, código ${esc(m.cod_real)}` : ""}</div></div>
       <button type="button" class="x" id="detX" aria-label="Cerrar">×</button></div>
     <div style="margin-top:10px"><span class="pill ${cls}">${lbl}</span></div>
     <dl class="facts">
       <div><dt>Créditos</dt><dd class="mono">${m.cr ?? "sin dato"}</dd></div>
-      <div><dt>Semestre</dt><dd>${m.sem ? `${m.sem}.º · ${CICLO[m.ciclo_n]}` : m.dictado ? "Se dicta en semestre " + esc(m.dictado.toLowerCase()) : "sin dato"}</dd></div>
+      <div><dt>Semestre</dt><dd>${m.sem ? `${m.sem}.º ${deCiclo(m.ciclo_n)}` : m.dictado ? "Se dicta en semestre " + esc(m.dictado.toLowerCase()) : "sin dato"}</dd></div>
       ${m.mod ? `<div><dt>Módulo</dt><dd>${esc(C.modulos[m.mod] || m.mod)}</dd></div>` : ""}
       ${m.carreras ? `<div><dt>Carreras</dt><dd>${esc(m.carreras.join(", "))}</dd></div>` : ""}
     </dl>
@@ -1885,7 +1956,7 @@ function abrirCarrera(m, ucs, lbl, cls){
     ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
     ${m.nota && !m.alterna_con ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
     <h4>Previas</h4><p>La página de la FIC no publica las previas de esta carrera.</p>
-    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}`;
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? " el " + u.fecha_final : u.fecha_curso ? ", curso del " + u.fecha_curso : ""}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}`;
   $("#detX").onclick = () => $("#det").close();
   if (!$("#det").open) $("#det").showModal();
   $("#detBody").scrollTop = 0;
@@ -1899,28 +1970,28 @@ function renderNext(){
   if (pend.length) items.push({k:"todo", t:`Rendir ${pend.length === 1 ? "el examen pendiente" : `${pend.length} exámenes pendientes`}`,
     s:`${pend.reduce((s,u)=>s+u.cr,0)} créditos sin volver a cursar`,
     b:`<ul>${pend.map(u => { const viejo = emision && u.fecha_curso && (emision - parseFecha(u.fecha_curso)) / 864e5 > 540;
-      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${u.cr} cr · ${esc(dondeCuenta(u))} · curso ${u.fecha_curso}</span></li>`; }).join("")}</ul>${proximoExamen()}`});
+      return `<li><span>${esc(nombreUC(u))} ${viejo ? `<span class="pill p-warn">curso de hace más de 18 meses: confirmá que siga vigente</span>` : ""}</span><span class="m">${crTxt(u.cr)} en ${esc(dondeCuenta(u))}, curso del ${u.fecha_curso}</span></li>`; }).join("")}</ul>${proximoExamen()}`});
   const rep = D.ucs.filter(u => u.estado === "reprobada");
   const oblig = rep.filter(u => { const m = D.malla.find(x => x.cod === u.cod); return m && m.tipo === "oblig"; });
   if (oblig.length) items.push({k:"bad", t: D.info.formato === "finales" ? "Obligatorias sin aprobar" : "Recursar obligatorias", s: oblig.map(nombreUC).join(", "),
     b:`<ul>${oblig.map(u => { const m = D.malla.find(x => x.cod === u.cod);
-      return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${u.cr} cr · ${reprobTxt(u.reprobaciones)}${m.nota ? " · " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
+      return `<li><button class="linkish" data-cod="${esc(m.cod)}">${esc(m.nombre)}</button><span class="m">${crTxt(u.cr)}, ${reprobTxt(u.reprobaciones)}${m.nota ? ". " + esc(m.nota) : ""}</span></li>`; }).join("")}</ul>
       <p class="hint">Sin estas no cerrás los créditos obligatorios del ${CARR() ? "módulo" : "ciclo"}, aunque llegues al total con opcionales.</p>`});
   if (CARR()) return renderNextCarrera(items);
   const OP = !DEMO && D.info.otro_plan;
   // Planes que no son el 2019: lo que falta en cada ciclo, por grupo y área, según el resumen de avance.
   if (OP) [1,2,3].forEach(n => { const c = D.ciclos[n]; if (!c || (!c.falta && !c.comunesFalta)) return;
     const gs = c.grupos.filter(g => g.min > g.aprob);
-    items.push({k: c.comunesFalta ? "bad" : "todo", t:`Completar ${CICLO[n]}`, s: faltanCr(Math.max(c.falta, c.comunesFalta)) + (c.comunesFalta ? ` · ${c.comunesFalta} de obligatorias` : ""),
+    items.push({k: c.comunesFalta ? "bad" : "todo", t:`Completar ${CICLO[n]}`, s: faltanCr(Math.max(c.falta, c.comunesFalta)) + (c.comunesFalta ? `, ${c.comunesFalta} de obligatorias` : ""),
       b:`<ul>${gs.map(g => { const as = g.areas.filter(a => a.min > a.aprob);
-        return `<li><span>${esc(nombreGrupo(g.nombre))}${as.length ? `<span class="m"> · ${as.map(a => `${esc(titulo(a.nombre))}: ${a.min - a.aprob}`).join(" · ")}</span>` : ""}</span><span class="m">${faltanCr(g.min - g.aprob)}</span></li>`; }).join("")}</ul>
+        return `<li><span>${esc(nombreGrupo(g.nombre))}${as.length ? `<span class="m">: ${as.map(a => `${esc(titulo(a.nombre))}, ${a.min - a.aprob}`).join("; ")}</span>` : ""}</span><span class="m">${faltanCr(g.min - g.aprob)}</span></li>`; }).join("")}</ul>
         <p class="hint">Qué materias te sirven para cada grupo depende de tu plan. ${linkBedelia("Consultalo con Bedelía ›")}</p>`}); });
   const modsFalta = OP ? [] : Object.entries(D.modulos).filter(([k]) => faltaMod(k, p) > 0);
-  if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: ${faltanCr(f)}${n ? ` (${materiasTxt(n)})` : ""}`; }).join(" · "),
+  if (modsFalta.length) items.push({k:"todo", t:"Completar módulos", s: modsFalta.map(([k]) => { const f = faltaMod(k,p), n = materiasMinimas(k, f); return `${k}: ${faltanCr(f)}${n ? ` (${materiasTxt(n)})` : ""}`; }).join("; "),
     b: modsFalta.map(([k,m]) => { const sug = sugerencias(x => x.mod_destino === k);
       return `<p class="hint"><b>${k} · ${esc(m.nombre)}</b>: tenés ${m.aprob} de ${m.min}${m.pendiente ? ` (+${m.pendiente} con examen pendiente)` : ""}. Algunas que podés cursar y suman acá:</p><ul>${sug.map(liMateria).join("") || `<li class="m">No encontré materias disponibles para este módulo.</li>`}</ul>
         <p class="hint"><button type="button" class="linkish" data-mod="${k}">Ver todo el detalle de ${k} ›</button>${(() => { const n = listaElectivas().filter(e => e.mod === k).length;
-          return n ? ` · <button type="button" class="linkish" data-elec-mod="${k}">${n} electiva${n === 1 ? "" : "s"} de otras facultades suman acá ›</button>` : ""; })()}</p>`; }).join("")});
+          return n ? `<br><button type="button" class="linkish" data-elec-mod="${k}">También ${n === 1 ? "suma acá 1 electiva" : `suman acá ${n} electivas`} de otras facultades ›</button>` : ""; })()}</p>`; }).join("")});
   const tfgOk = D.tfg.every(t => t.ok);
   const tfgLista = `<ul>${D.tfg.map(t => `<li><span><span class="pill ${t.ok?"p-ok":"p-bad"}">${t.ok?"✓":"✗"}</span> ${esc(t.req)}</span><span class="m mono">${t.valor ?? "–"}</span></li>`).join("")}</ul>`;
   const sem = D.info.seminario || "Seminario de Trabajo Final de Grado";
@@ -1943,7 +2014,7 @@ function renderNext(){
   $("#checks").innerHTML = `<div class="top"><span class="eyebrow">Requisitos para recibirte</span><div class="pills">${pills.join("")}</div></div>
     <details><summary>Ver detalle de los requisitos →</summary>
       <h4>Además de los créditos</h4>
-      <ul>${D.egreso.map(e => `<li><span>${esc(e.req)}</span><span class="m">${e.ok === true ? e.detalle.map(d => esc(titulo(d))).join(" · ") : e.ok === null ? esc(e.detalle[0]) + " " + linkBedelia("Consultar a Bedelía ›") : "Todavía no"}</span></li>`).join("")}</ul>
+      <ul>${D.egreso.map(e => `<li><span>${esc(e.req)}</span><span class="m">${e.ok === true ? enLista(e.detalle.map(d => esc(titulo(d)))) : e.ok === null ? esc(e.detalle[0]) + " " + linkBedelia("Consultar a Bedelía ›") : "Todavía no"}</span></li>`).join("")}</ul>
       ${tfgOk ? "" : `<h4>Para anotarte al ${esc(sem)}</h4>${tfgLista}${tfgExtra}`}
     </details>`;
 }
@@ -1980,7 +2051,7 @@ function renderFechas(){
   el.innerHTML = ev.map(e => {
     const ini = fISO(e.desde), ahora = ini <= hoy;
     const sub = e.tramos ? e.tramos.map(([a, b]) => rango(a, b)).join(" y ") : e.hasta ? rango(e.desde, e.hasta) : "desde el " + fCorta(ini);
-    const ins = e.inscripciones_desde ? ` · inscripciones desde el ${fCorta(fISO(e.inscripciones_desde))}` : "";
+    const ins = e.inscripciones_desde ? `, inscripciones desde el ${fCorta(fISO(e.inscripciones_desde))}` : "";
     const det = e.detalle ? `<ul class="det">${e.detalle.map(([t, a, b]) => `<li><span>${esc(t)}</span><span>${rango(a, b)}</span></li>`).join("")}</ul>` : "";
     // Donde está la inscripción a electivas, un acceso a la lista (filtrada por lo que te suma, si hay algo).
     const conE = e.detalle && e.detalle.some(([t]) => /electiv/i.test(t)) && listaElectivas().length;
@@ -2076,7 +2147,7 @@ function renderMalla(){
         const nAp = D.ucs.filter(u => u.ciclo_n === n && u.estado === "aprobada").length;
         const abierto = cicloAbierto[n] || !!F.txt;
         html += `<details class="fold" data-n="${n}"${abierto ? " open" : ""}><summary><h3>${CICLO[n]}</h3><span class="done">✓ Completo</span>
-          <span class="mono" style="color:var(--muted);font-size:13px">${c.aprob}/${c.min} créditos · ${nAp} aprobadas</span><span class="more">${abierto ? "Ocultar" : "Ver"}</span></summary><div class="inner">${cuerpo}</div></details>`;
+          <span class="mono" style="color:var(--muted);font-size:13px">${c.aprob}/${c.min} créditos, ${nAp} aprobadas</span><span class="more">${abierto ? "Ocultar" : "Ver"}</span></summary><div class="inner">${cuerpo}</div></details>`;
       } else {
         html += `<div class="ciclo-h"><h3>${CICLO[n]}</h3>${c && !R ? `<span class="mono">${c.aprob}/${c.min} créditos</span>` : ""}</div>${cuerpo}`;
       }
@@ -2099,14 +2170,17 @@ function renderMalla(){
     el.innerHTML = `<div class="list">${rows.length ? rows.map(m => {
       const [lbl, cls] = enPlan(m) ? ["En tu plan","p-plan"] : estInfo(vEst(m));
       const need = (!R && m.estado === "disponible" && m.mod_destino && faltaMod(m.mod_destino, p) > 0) ? `<span class="tag need">suma a ${m.mod_destino}</span>` : "";
-      const meta = CARR() ? [m.cod_real, m.sem ? `${m.sem}.º sem.` : m.dictado && `semestre ${m.dictado.toLowerCase()}`, m.tipo === "oblig" ? "obligatoria" : "optativa", m.mod && D.carrera.modulos[m.mod], m.nota].filter(Boolean).map(esc).join(" · ")
-        : R ? [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.nota].filter(Boolean).map(esc).join(" · ")
-        : [m.cod, `${m.sem}.º sem.`, m.tipo === "oblig" ? "obligatoria" : "opcional", m.mod_destino, m.faltan.length ? "falta: " + m.faltan.map(f => f.nombre).join(", ") : "", m.nota].filter(Boolean).map(esc).join(" · ");
+      // Como frase: «07010: opcional de 6.º semestre, suma a PI. Falta …».
+      const tipo = m.tipo === "oblig" ? "obligatoria" : CARR() ? "optativa" : "opcional", cod = CARR() ? m.cod_real : m.cod;
+      const cuando = m.sem ? ` de ${m.sem}.º semestre` : m.dictado ? `, se dicta en semestre ${m.dictado.toLowerCase()}` : "";
+      const donde = CARR() ? (m.mod && D.carrera.modulos[m.mod] ? `, en ${D.carrera.modulos[m.mod]}` : "") : !R && m.mod_destino ? `, suma a ${m.mod_destino}` : "";
+      const meta = esc((cod ? `${cod}: ${tipo}` : cap(tipo)) + cuando + donde + ".")
+        + (!CARR() && !R && m.faltan.length ? " " + esc(`Falta ${enLista(m.faltan.map(f => f.nombre))}.`) : "") + (m.nota ? " " + esc(m.nota) : "");
       return `<button type="button" class="item" data-cod="${esc(m.cod)}"><span class="nm">${esc(m.nombre)}${m.mi_ori && !R ? `<span class="tag mine">${esc(D.info.orientacion)}</span>` : ""}${need}</span>
         <span class="side"><span class="pill ${cls}">${lbl}</span><span class="cr">${m.cr ?? "?"} cr</span></span><span class="meta">${meta}</span></button>`;
     }).join("") : `<div class="empty">No hay materias con esos filtros.</div>`}${otrasMaterias().map(({u, i}) => { const [lbl, cls] = estInfo(u.estado);
       return `<button type="button" class="item" data-uc="${i}"><span class="nm">${esc(nombreUC(u))}</span>
-        <span class="side"><span class="pill ${cls}">${lbl}</span><span class="cr">${u.cr} cr</span></span><span class="meta">${esc([u.electiva ? "electiva · " + u.electiva.servicio : "fuera de la malla", dondeCuenta(u)].join(" · "))}</span></button>`; }).join("")}</div>`;
+        <span class="side"><span class="pill ${cls}">${lbl}</span><span class="cr">${u.cr} cr</span></span><span class="meta">${esc((u.electiva ? "Electiva de " + u.electiva.servicio : "Fuera de la malla") + ", cuenta en " + dondeCuenta(u) + ".")}</span></button>`; }).join("")}</div>`;
   }
   renderPlanbar();
 }
@@ -2152,7 +2226,10 @@ function renderFaq(){
     ["¿Mis datos se suben a algún lado?", `<p>No. El PDF se lee en tu navegador y lo que ves queda guardado solo en este dispositivo. Con «Borrar mis datos» lo eliminás.</p>
       <p>Lo único que se cuenta, de forma anónima y sin cookies, es cuántas personas entran y qué acciones usan (por ejemplo, «se cargó un PDF» o «se descargó el Excel»). Nunca tu nombre, tus notas ni el contenido de tu escolaridad.</p>`],
   ];
-  $("#faq").innerHTML = qs.filter(([q]) => !(OP && solo2019.test(q))).map(([q,a]) => `<details><summary><span class="dot info" aria-hidden="true"></span><span class="t">${q}</span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${a}</div></details>`).join("");
+  const items = qs.filter(([q]) => !(OP && solo2019.test(q))).map(([q,a]) => `<details><summary><span class="dot info" aria-hidden="true"></span><span class="t">${q}</span><span class="chev" aria-hidden="true">›</span></summary><div class="body">${a}</div></details>`);
+  // Dos columnas fijas: al abrir una pregunta, las demás no se pasan de una columna a la otra.
+  const mitad = Math.ceil(items.length / 2);
+  $("#faq").innerHTML = `<div class="faq-col">${items.slice(0, mitad).join("")}</div><div class="faq-col">${items.slice(mitad).join("")}</div>`;
 }
 
 function renderEsc(){
@@ -2161,7 +2238,7 @@ function renderEsc(){
   for (const u of D.ucs){
     if (u.ciclo !== ciclo){ ciclo = u.ciclo; html += `<tr class="grp"><td colspan="4">${esc(titulo(String(ciclo).replace(/^\d - /,"")))}</td></tr>`; }
     const [l,c] = est[u.estado];
-    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${[u.grupo, u.area].filter(Boolean).map(x => esc(titulo(x))).join(" · ") || "&nbsp;"}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}${u.cod || D.info.otro_plan ? "" : " · fuera de la malla actual"}</div></td>
+    html += `<tr><td>${esc(nombreUC(u))}<div class="m">${[u.grupo, u.area].filter(Boolean).map(x => esc(titulo(x))).join(", ") || "&nbsp;"}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}${u.cod || D.info.otro_plan ? "" : ", fuera de la malla actual"}</div></td>
       <td class="n">${u.cr}</td><td><span class="pill ${c}">${u.estado === "aprobada" ? esc(u.concepto || l) : l}</span></td><td class="m">${u.fecha_final || u.fecha_curso || "–"}</td></tr>`;
   }
   $("#tEsc").innerHTML = html + "</tbody>";
@@ -2184,12 +2261,12 @@ function abrirModulo(k){
     if (f && nMin) lead += ` Eso es ${materiasTxt(nMin)} más.`;
   }
   const ucLi = (u, extra="") => `<li class="uc"><span>${u.cod ? `<button type="button" class="linkish" data-cod="${esc(u.cod)}">${esc(nombreUC(u))}</button>` : esc(nombreUC(u))}</span>
-    <span class="m">${u.cr} cr · ${tipoGrupo(u.grupo)}${u.partes > 1 ? " · figura en dos partes" : ""}${extra}</span></li>`;
-  const mLi = x => `<li class="uc"><span><button type="button" class="linkish" data-cod="${esc(x.cod)}">${esc(x.nombre)}</button></span><span class="m">${x.cr ?? "?"} cr · ${x.sem}.º sem. · ${CICLO[x.ciclo_n]}${x.nota ? " · " + esc(x.nota) : ""}</span></li>`;
+    <span class="m">${crTxt(u.cr)}, ${tipoGrupo(u.grupo)}${u.partes > 1 ? " (figura en dos partes)" : ""}${extra}</span></li>`;
+  const mLi = x => `<li class="uc"><span><button type="button" class="linkish" data-cod="${esc(x.cod)}">${esc(x.nombre)}</button></span><span class="m">${crTxt(x.cr)}, ${x.sem}.º semestre ${deCiclo(x.ciclo_n)}${x.nota ? ". " + esc(x.nota) : ""}</span></li>`;
   const sum = arr => arr.reduce((s,x)=>s+(x.cr||0),0);
   const graduacionFalta = D.ciclos[3] && faltaCiclo(3, p) > 0;
   $("#detBody").innerHTML = `
-    <div class="hd"><div><h3 id="detTitle">${k} · ${esc(m.nombre)}</h3><div class="code">Módulo · mínimo ${m.min} créditos</div></div>
+    <div class="hd"><div><h3 id="detTitle">${k} · ${esc(m.nombre)}</h3><div class="code">Módulo con un mínimo de ${m.min} créditos</div></div>
       <button type="button" class="x" id="detX" aria-label="Cerrar">×</button></div>
     <p class="lead">${lead}</p>
     <div style="margin:12px 0 4px">${bar(m.min, m.aprob, m.pendiente, p.m[k])}</div>
@@ -2201,10 +2278,10 @@ function abrirModulo(k){
     </dl>
     <h4>Ya suman · ${L.aprob.length} materia${L.aprob.length === 1 ? "" : "s"}, ${sum(L.aprob)} créditos</h4>
     <ul>${L.aprob.map(u => ucLi(u)).join("") || `<li class="m">Todavía ninguna.</li>`}</ul>
-    ${L.pend.length ? `<h4>Con examen pendiente · ${sum(L.pend)} créditos</h4><ul>${L.pend.map(u => ucLi(u, " · rendí el examen y suma")).join("")}</ul>` : ""}
-    ${L.sin.length ? `<h4>Sin aprobar</h4><ul>${L.sin.map(u => ucLi(u, " · cuando la apruebes, suma")).join("")}</ul>` : ""}
+    ${L.pend.length ? `<h4>Con examen pendiente · ${sum(L.pend)} créditos</h4><ul>${L.pend.map(u => ucLi(u, ". Rendí el examen y suma")).join("")}</ul>` : ""}
+    ${L.sin.length ? `<h4>Sin aprobar</h4><ul>${L.sin.map(u => ucLi(u, ". Cuando la apruebes, suma")).join("")}</ul>` : ""}
     ${L.enElPlan.length || EP.length ? `<h4>En tu plan · ${crPlan} créditos</h4><ul>${L.enElPlan.map(mLi).join("")}${EP.map(e =>
-      `<li class="uc"><span>${esc(nomElectiva(e))}</span><span class="m">${e.cr ?? "?"} cr · electiva · ${esc(nombreServicio(e.servicio))}${e.ciclo ? " · " + CICLO[e.ciclo] : ""}</span></li>`).join("")}</ul>` : ""}
+      `<li class="uc"><span>${esc(nomElectiva(e))}</span><span class="m">${crTxt(e.cr)}, electiva de ${esc(nombreServicio(e.servicio))}${e.ciclo ? " en " + CICLO[e.ciclo] : ""}</span></li>`).join("")}</ul>` : ""}
     ${L.disp.length ? `<h4>${m.aprob >= m.min ? "Otras que podés cursar y suman acá" : "Podés cursar para completarlo"} · ${L.disp.length}</h4>
       ${m.aprob < m.min && graduacionFalta ? `<p>Ordenadas con las de Graduación primero: además de este módulo, te suman a los créditos que te faltan en ese ciclo.</p>` : ""}
       <ul>${L.disp.map(mLi).join("")}</ul>` : ""}
@@ -2250,10 +2327,12 @@ function electivasAprobadas(){
   return new Set(D.ucs.filter(u => u.electiva && u.estado === "aprobada").map(u => normNombre(u.electiva.nombre)));
 }
 const liElectiva = (e, apr, suma, boton) => {
-  const dato = [esc(nombreServicio(e.servicio)), e.ciclo || e.mod ? esc([e.ciclo && CICLO[e.ciclo], e.mod].filter(Boolean).join(" · ")) : "",
-    e.cupos ? esc(/^\d+$/.test(String(e.cupos)) ? e.cupos + " cupos" : String(e.cupos)) : "",
-    e.previos && !/^(no|no son necesarios?)\.?$/i.test(e.previos.trim()) ? "Previas: " + esc(e.previos) : ""].filter(Boolean).join(" · ");
-  const prog = e.programa ? ` · <a href="${esc(e.programa)}" target="_blank" rel="noopener">Programa<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
+  // Como frase: «Ciencias Sociales, acredita a SCP de Graduación, con 10 cupos. Previas: … Ver el programa».
+  const acr = e.mod ? `acredita a ${e.mod}${e.ciclo ? " " + deCiclo(e.ciclo) : ""}` : e.ciclo ? `acredita en ${CICLO[e.ciclo]}` : "";
+  const cup = e.cupos ? (/^\d+$/.test(String(e.cupos)) ? `con ${e.cupos} cupos` : `cupos: ${String(e.cupos).toLowerCase()}`) : "";
+  const prev = e.previos && !/^(no|no son necesarios?)\.?$/i.test(e.previos.trim()) ? e.previos.trim().replace(/\.?$/, ".") : "";
+  const dato = esc([nombreServicio(e.servicio), acr, cup].filter(Boolean).join(", ") + ".") + (prev ? " Previas: " + esc(prev) : "");
+  const prog = e.programa ? ` <a href="${esc(e.programa)}" target="_blank" rel="noopener">Ver el programa<span class="vh"> (se abre en otra pestaña)</span></a>` : "";
   const en = !apr && planE.has(idElec(e)) && e.mod && elecPlaneable();
   const tag = apr ? `<span class="pill p-ok">✓ Aprobada</span>` : en ? `<span class="pill p-plan">★ En tu plan</span>`
     : suma.length ? `<span class="pill p-suma">Te suma a ${esc(suma.join(" y "))}</span>` : "";
@@ -2389,12 +2468,12 @@ function abrir(cod, volverA){
   const oris = m.ori.map(o => PLAN.orientaciones[o]).join(", ") || "Ninguna";
   const act = {EXT:"extensión", INV:"investigación", PPP:"práctica preprofesional"};
   $("#detBody").innerHTML = `
-    <div class="hd"><div><h3 id="detTitle">${esc(m.nombre)}</h3><div class="code">${esc(m.cod)} · ${m.tipo === "oblig" ? "Obligatoria" : "Opcional"}</div></div>
+    <div class="hd"><div><h3 id="detTitle">${esc(m.nombre)}</h3><div class="code">${m.tipo === "oblig" ? "Obligatoria" : "Opcional"}, código ${esc(m.cod)}</div></div>
       <button type="button" class="x" id="detX" aria-label="Cerrar">×</button></div>
     <div style="margin-top:10px"><span class="pill ${cls}">${lbl}</span></div>
     <dl class="facts">
       <div><dt>Créditos</dt><dd class="mono">${m.cr ?? "sin dato"}</dd></div>
-      <div><dt>Semestre</dt><dd>${m.sem}.º · ${CICLO[m.ciclo_n]}</dd></div>
+      <div><dt>Semestre</dt><dd>${m.sem}.º ${deCiclo(m.ciclo_n)}</dd></div>
       ${R ? "" : `<div><dt>Suma a</dt><dd>${esc(m.mod_destino || "sin dato")}${m.dudoso ? " (a confirmar)" : m.mi_ori && m.mod !== "PI" ? " (tu orientación)" : ""}</dd></div>`}
       <div><dt>Orientaciones</dt><dd>${esc(oris)}</dd></div>
     </dl>
@@ -2403,7 +2482,7 @@ function abrir(cod, volverA){
     ${m.sugerida && !R ? `<p><span class="pill p-acc">Sugerida para tu orientación</span></p>` : ""}
     ${m.dudoso ? `<div class="box" style="margin-top:10px"><b>A confirmar:</b> ${esc(m.dudoso)}</div>` : ""}
     ${m.nota ? `<h4>Observaciones</h4><p>${esc(m.nota)}</p>` : ""}
-    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? " · " + esc(u.concepto) : ""}${u.fecha_final ? " · " + u.fecha_final : u.fecha_curso ? " · curso " + u.fecha_curso : ""}${u.reprobaciones ? ` · ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
+    ${ucs.length ? `<h4>En tu escolaridad</h4><ul>${ucs.map(u => `<li>${esc(estInfo(u.estado)[0])}${u.concepto ? ` (${esc(u.concepto)})` : ""}${u.fecha_final ? " el " + u.fecha_final : u.fecha_curso ? ", curso del " + u.fecha_curso : ""}${u.reprobaciones ? `, ${reprobTxt(u.reprobaciones)}` : ""}</li>`).join("")}</ul>` : ""}
     <div class="cta">${plannable(m) ? `<button type="button" class="btn ${plan.has(m.cod) ? "" : "primary"}" id="detPlan">${plan.has(m.cod) ? "Quitar de mi plan" : "Agregar a mi plan"}</button>` : ""}</div>`;
   $("#detX").onclick = () => $("#det").close();
   if (volverA){ const v = document.createElement("button"); v.type = "button"; v.className = "linkish back"; v.textContent = "‹ Volver a " + volverA;
